@@ -33,6 +33,13 @@ class PublishOutboxDrainer(
     private val database: TeleDriveDatabase
 ) {
 
+    /** Local check only — lets callers avoid starting Telegram for an empty outbox. */
+    suspend fun hasPendingWork(): Boolean =
+        pendingDeleteDao.oldest(1).isNotEmpty() ||
+            fileDao.pendingPublishCount() > 0 ||
+            folderDao.pendingPublishCount() > 0 ||
+            tombstoneDao.pendingIds().isNotEmpty()
+
     suspend fun drain(
         isStopped: () -> Boolean,
         onProgress: suspend (published: Int, total: Int) -> Unit = { _, _ -> },
@@ -67,7 +74,7 @@ class PublishOutboxDrainer(
                             continue
                         }
                         if (!isPermanent(error)) return false
-                        SafeLog.w(TAG, "Dropping unpublishable manifest: $error")
+                        SafeLog.w(TAG, "Dropping unpublishable manifest: ${error::class.simpleName}")
                         clearIfUnchanged(entity, accepted = false)
                         onProgress(++published, published + fileDao.pendingPublishCount())
                     }

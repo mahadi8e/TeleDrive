@@ -356,10 +356,11 @@ class TdLibTelegramClient(
      * Signing out is local: a client that never started or a silent server must not leave the
      * account stuck.
      */
-    override suspend fun logout() {
+    override suspend fun logout(): Boolean {
         signingOut = true
-        runCatching { send(TdApi.LogOut()) }
+        val remoteConfirmed = runCatching { send(TdApi.LogOut()) }
             .onFailure { SafeLog.w(TAG, "Remote sign out failed, dropping session locally") }
+            .isSuccess
         runCatching { send(TdApi.Close()) }
         withTimeoutOrNull(CLOSE_WAIT_LIMIT_MS.milliseconds) {
             _authState.first { it == TelegramAuthState.Closed }
@@ -370,6 +371,7 @@ class TdLibTelegramClient(
             _authState.value = TelegramAuthState.Closed
         }
         File(context.filesDir, "tdlib").deleteRecursively()
+        return remoteConfirmed
     }
 
     override suspend fun getCurrentUser(): TelegramUser {
@@ -492,7 +494,7 @@ class TdLibTelegramClient(
                 if (isStorageChat(candidate)) {
                     runCatching {
                         val chat = send<TdApi.Chat>(TdApi.GetChat(candidate))
-                        SafeLog.d(TAG, "Using drive '${chat.title}' #$candidate")
+                        SafeLog.d(TAG, "Using a storage drive")
                     }
                     return@withLock candidate
                 }
@@ -742,10 +744,13 @@ class TdLibTelegramClient(
         SafeLog.d(TAG, "Validating stored storage chat")
         val type = chat.type as? TdApi.ChatTypeSupergroup ?: return@runCatching false
         if (!type.isChannel) return@runCatching false
+        // The marker and title are public constants: they never prove the
+        // channel is the user's own private drive. Ownership/private checks
+        // come first, in every branch.
+        if (!isOwnPrivateChannel(type.supergroupId)) return@runCatching false
         val fullInfo = send(TdApi.GetSupergroupFullInfo(type.supergroupId))
         if (fullInfo.description.contains(STORAGE_CHAT_MARKER)) return@runCatching true
         if (!isDriveTitle(chat.title)) return@runCatching false
-        if (!isOwnPrivateChannel(type.supergroupId)) return@runCatching false
         writeMarker(chatId, fullInfo.description)
         true
     }.onFailure { SafeLog.d(TAG, "Stored storage chat rejected: ${it.message}") }
@@ -814,10 +819,11 @@ class TdLibTelegramClient(
         if (titled.isEmpty()) return null
         SafeLog.d(TAG, "Found ${titled.size} channels named like the drive")
 
-        val marked = titled.filter { (_, supergroupId) -> hasStorageMarker(supergroupId) }
-        val usable = marked.ifEmpty {
-            titled.filter { (_, supergroupId) -> isOwnPrivateChannel(supergroupId) }
+        val ownPrivate = titled.filter { (_, supergroupId) ->
+            isOwnPrivateChannel(supergroupId)
         }
+        val marked = ownPrivate.filter { (_, supergroupId) -> hasStorageMarker(supergroupId) }
+        val usable = marked.ifEmpty { ownPrivate }
         val chosen = usable.minByOrNull { it.second } ?: return null
         if (marked.isEmpty()) {
             val fullInfo = runCatching { send(TdApi.GetSupergroupFullInfo(chosen.second)) }

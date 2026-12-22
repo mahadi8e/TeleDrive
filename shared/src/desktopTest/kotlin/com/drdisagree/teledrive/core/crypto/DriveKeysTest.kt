@@ -18,7 +18,7 @@ import org.junit.Test
 
 class DriveKeysTest {
 
-    private val store = mutableMapOf<String, ByteArray>()
+    private val store = mutableMapOf<String, ByteArray>(CryptoKeys.CONTENT to ByteArray(32) { 7 })
     private val wrapped = object : WrappedKeyRepository {
         override fun getOrCreate(name: String, sizeBytes: Int) =
             store.getOrPut(name) { ByteArray(sizeBytes).also(SecureRandom()::nextBytes) }
@@ -45,7 +45,16 @@ class DriveKeysTest {
 
         override suspend fun shareKeyWithUntouchedDrives() = Unit
 
-        override suspend fun byId(chatId: Long): StorageChannelEntity? = null
+        val encryptFlags = mutableMapOf<Long, Boolean?>()
+        override suspend fun byId(chatId: Long): StorageChannelEntity? =
+            StorageChannelEntity(
+                chatId = chatId, title = "drive",
+                encryptUploads = encryptFlags[chatId], addedAt = 1, lastOpenedAt = 1
+            )
+
+        override suspend fun setEncryptUploads(chatId: Long, encrypt: Boolean?) {
+            encryptFlags[chatId] = encrypt
+        }
     }
     private val keys = DriveKeys(
         wrapped,
@@ -116,6 +125,44 @@ class DriveKeysTest {
         assertFalse(keys.keyReady(NEW))
         assertFalse(keys.shouldEncrypt(NEW))
         assertThrows(KeyUnavailableException::class.java) { keys.forEncryption(NEW) }
+    }
+
+    @Test
+    fun `encryption decision separates plaintext encrypt and blocked`() = runBlocking {
+        assertEquals(EncryptionDecision.ENCRYPT, keys.encryptionDecision(SHARED))
+
+        val emptyStore = mutableMapOf<String, ByteArray>()
+        val emptyWrapped = object : WrappedKeyRepository {
+            override fun getOrCreate(name: String, sizeBytes: Int) =
+                emptyStore.getOrPut(name) { ByteArray(sizeBytes) }
+            override fun wasRecreated(name: String) = false
+            override fun get(name: String) = emptyStore[name]
+            override fun exists(name: String) = name in emptyStore
+            override fun store(name: String, key: ByteArray) { emptyStore[name] = key }
+        }
+        val missing = DriveKeys(
+            emptyWrapped, channels,
+            FakeSettings(UserPreferences(encryptFiles = true, keyBackupCreated = true))
+        )
+        // Backup flag set but key absent: blocked, and no replacement is minted.
+        assertEquals(EncryptionDecision.BLOCKED, missing.encryptionDecision(SHARED))
+        assertThrows(KeyUnavailableException::class.java) { missing.forEncryption(SHARED) }
+        assertTrue(emptyStore.isEmpty())
+
+        val off = DriveKeys(wrapped, channels, FakeSettings(UserPreferences()))
+        assertEquals(EncryptionDecision.PLAINTEXT, off.encryptionDecision(NEW))
+    }
+
+    @Test
+    fun `discovering a key enables encryption only when undecided`() = runBlocking {
+        channels.encryptFlags[NEW] = null
+        keys.markSharedKey(NEW)
+        assertEquals(true, channels.encryptFlags[NEW])
+
+        val other = 11L
+        channels.encryptFlags[other] = false
+        keys.markOwnKey(other)
+        assertEquals(false, channels.encryptFlags[other])
     }
 
     private companion object {

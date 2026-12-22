@@ -107,6 +107,13 @@ class IndexSnapshotTest {
 
     private fun snapshotUploads() = telegram.uploads.count { it.first == IndexSnapshotFile.FILE_NAME }
 
+    @Test
+    fun `an encrypted drive gets no plaintext snapshot`() = runBlocking {
+        harness.settings.update { it.copy(encryptFiles = true) }
+        harness.indexSnapshot.refresh(TEST_CHAT, drive(120), emptyList())
+        assertEquals(0, snapshotUploads())
+    }
+
     private fun drive(count: Int) = (1..count).map {
         document(100L + it, harness.caption(manifest("f$it", "file$it.jpg")))
     }

@@ -41,7 +41,8 @@ interface TelegramAuthRepository {
 
     suspend fun resendCode(): AppResult<Unit>
 
-    suspend fun logout(): AppResult<Unit>
+    /** Success value is false when remote sign-out could not be confirmed. */
+    suspend fun logout(): AppResult<Boolean>
 
     suspend fun getCurrentUser(): AppResult<TelegramUser>
 }

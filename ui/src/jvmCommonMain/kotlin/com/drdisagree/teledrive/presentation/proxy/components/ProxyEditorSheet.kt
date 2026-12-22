@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.core.telegram.ProxyLink
@@ -161,6 +162,8 @@ internal fun ProxyEditorSheet(
                                     onValueChange = { secret = it.trim() },
                                     label = { Text(stringResource(Res.string.proxy_secret)) },
                                     singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                     modifier = Modifier.fillMaxWidth().dpadExit()
                                 )
                             } else {
@@ -177,6 +180,8 @@ internal fun ProxyEditorSheet(
                                     onValueChange = { password = it },
                                     label = { Text(stringResource(Res.string.proxy_password_optional)) },
                                     singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                                     modifier = Modifier.fillMaxWidth().dpadExit()
                                 )
                             }

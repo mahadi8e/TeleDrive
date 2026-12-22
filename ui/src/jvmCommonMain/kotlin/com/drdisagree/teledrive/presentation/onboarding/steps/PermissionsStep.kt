@@ -29,7 +29,6 @@ import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.onboarding_allow_all_files
 import com.drdisagree.teledrive.resources.onboarding_allow_media
 import com.drdisagree.teledrive.resources.onboarding_continue
-import com.drdisagree.teledrive.resources.onboarding_continue_without
 import com.drdisagree.teledrive.resources.onboarding_files_access_covers_documents
 import com.drdisagree.teledrive.resources.onboarding_looking_for_drives
 import com.drdisagree.teledrive.resources.onboarding_storage_access
@@ -79,7 +78,6 @@ internal fun PermissionsStep(working: Boolean, onResolved: () -> Unit) {
             label = when {
                 working -> stringResource(Res.string.onboarding_looking_for_drives)
                 askForMedia -> stringResource(Res.string.onboarding_allow_media)
-                !allFilesGranted -> stringResource(Res.string.onboarding_allow_all_files)
                 else -> stringResource(Res.string.onboarding_continue)
             },
             enabled = !working,
@@ -87,12 +85,13 @@ internal fun PermissionsStep(working: Boolean, onResolved: () -> Unit) {
             onClick = {
                 when {
                     askForMedia -> permissionRequester.request(mediaPermissions) { mediaRequested = true }
-                    !allFilesGranted -> systemScreens.openAllFilesAccess()
                     else -> onResolved()
                 }
             }
         )
         if ((mediaRequested || mediaGranted) && !allFilesGranted) {
+            // All-files access is only needed later for arbitrary-folder
+            // backup; it is optional here and can be granted from Settings.
             Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(Res.string.onboarding_files_access_covers_documents),
@@ -101,11 +100,11 @@ internal fun PermissionsStep(working: Boolean, onResolved: () -> Unit) {
             )
             Spacer(Modifier.height(4.dp))
             OutlinedButton(
-                onClick = onResolved,
+                onClick = { systemScreens.openAllFilesAccess() },
                 shapes = ButtonDefaults.shapes(),
                 enabled = !working,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(Res.string.onboarding_continue_without)) }
+            ) { Text(stringResource(Res.string.onboarding_allow_all_files)) }
         }
     }
 }

@@ -29,9 +29,11 @@ class MediaSweepWorker(
 
     override suspend fun doWork(): Result {
         val prefs = settingsRepository.preferences.first()
-        if (!prefs.autoBackupEnabled) return Result.success()
+        if (!prefs.onboardingComplete || !prefs.autoBackupEnabled || !prefs.instantBackupEnabled) {
+            return Result.success()
+        }
 
-        if (prefs.instantBackupEnabled) mediaTriggerScheduler.schedule()
+        mediaTriggerScheduler.schedule()
 
         val started = telegramAuthRepository.startFromStoredCredentials()
         if (started is AppResult.Failure || started.getOrNull() != true) return Result.success()
@@ -39,7 +41,7 @@ class MediaSweepWorker(
         val ready = withTimeoutOrNull(AUTH_TIMEOUT_MS.milliseconds) {
             telegramAuthRepository.authState.first { it == TelegramAuthState.Ready }
         } != null
-        if (!ready) return Result.retry()
+        if (!ready) return if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
 
         backupRepository.startBackup(BackupTrigger.AUTOMATIC)
         SafeLog.d(TAG, "Hourly backup sweep finished")
@@ -50,5 +52,6 @@ class MediaSweepWorker(
         private const val TAG = "MediaSweepWorker"
         private const val AUTH_TIMEOUT_MS = 45_000L
         const val UNIQUE_NAME = "media_sweep"
+        private const val MAX_ATTEMPTS = 3
     }
 }

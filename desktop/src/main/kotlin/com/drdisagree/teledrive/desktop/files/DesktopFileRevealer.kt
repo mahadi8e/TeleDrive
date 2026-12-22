@@ -27,7 +27,7 @@ class DesktopFileRevealer : FileRevealer {
             } else {
                 desktop.open(target.parentFile)
             }
-        }.onFailure { SafeLog.w(TAG, "Reveal failed for $path", it) }.isSuccess
+        }.onFailure { SafeLog.w(TAG, "Reveal failed", it) }.isSuccess
     }
 
     private companion object {

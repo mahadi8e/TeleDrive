@@ -37,7 +37,9 @@ enum class AppPermission(
     ALL_FILES(
         titleRes = Res.string.permission_all_files_title,
         rationaleRes = Res.string.permission_all_files_rationale,
-        critical = true
+        // Only arbitrary-folder backup needs this; manual sending uses the
+        // system picker, so it is never a front-door requirement.
+        critical = false
     ),
     UNRESTRICTED_BATTERY(
         titleRes = Res.string.permission_battery_title,

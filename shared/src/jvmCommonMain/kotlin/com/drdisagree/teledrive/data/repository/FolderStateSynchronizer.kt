@@ -2,6 +2,8 @@ package com.drdisagree.teledrive.data.repository
 
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.DriveKeys
+import com.drdisagree.teledrive.core.crypto.EncryptionDecision
+import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
@@ -55,6 +57,12 @@ class FolderStateSynchronizer(
 
     private suspend fun publish(pointIndexAt: Long?) {
         val chatId = storageChatId()
+        val decision = driveKeys.encryptionDecision(chatId)
+        if (decision == EncryptionDecision.BLOCKED) {
+            // Keep pending flags and the sealed remote document untouched
+            // until the key is restored; never replace it with plaintext.
+            throw KeyUnavailableException(driveKeys.aliasFor(chatId))
+        }
         val existing = findStateDocuments(chatId)
         var remote: RemoteFolderState? = null
         for (document in existing) {
@@ -72,8 +80,9 @@ class FolderStateSynchronizer(
 
         val staging = File(storagePaths.cacheDir, RemoteFolderState.FILE_NAME)
         val payload = FolderStateCodec.encode(state).toByteArray(Charsets.UTF_8)
-        val sealed = if (driveKeys.shouldEncrypt(chatId)) {
-            seal(payload, chatId) ?: return
+        val sealed = if (decision == EncryptionDecision.ENCRYPT) {
+            seal(payload, chatId)
+                ?: throw KeyUnavailableException(driveKeys.aliasFor(chatId))
         } else {
             payload
         }

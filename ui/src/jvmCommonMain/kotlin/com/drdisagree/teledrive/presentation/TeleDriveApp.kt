@@ -147,7 +147,7 @@ fun TeleDriveApp(
                     )
                 }
             }
-            if (sessionBroken || sessionRevoked) {
+            if ((sessionBroken || sessionRevoked) && !state.loading && !state.locked) {
                 SessionBrokenDialog(
                     revoked = sessionRevoked && !sessionBroken,
                     onSignInAgain = viewModel::resetSession

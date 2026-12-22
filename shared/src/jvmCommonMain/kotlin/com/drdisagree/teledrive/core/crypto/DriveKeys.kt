@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 
+enum class EncryptionDecision { PLAINTEXT, ENCRYPT, BLOCKED }
+
 class DriveKeys(
     private val wrappedKeyRepository: WrappedKeyRepository,
     private val channelDao: StorageChannelDao,
@@ -63,7 +65,10 @@ class DriveKeys(
 
     fun forEncryption(chatId: Long?): ByteArray = when {
         usesOwnKey(chatId) -> require(chatId)
-        usesSharedKey(chatId) -> wrappedKeyRepository.getOrCreate(CryptoKeys.CONTENT)
+        // Never mint a replacement shared key here: sealing with a fresh key
+        // orphans the data from every other device and from key restore.
+        // Key creation belongs to the explicit key-backup flow only.
+        usesSharedKey(chatId) -> require(chatId)
         else -> throw KeyUnavailableException(chatId?.let(::ownAlias) ?: CryptoKeys.CONTENT)
     }
 
@@ -78,7 +83,19 @@ class DriveKeys(
     suspend fun markOwnKey(chatId: Long) {
         if (ownDrives.add(chatId)) {
             channelDao.setOwnKey(chatId, true)
+            enableEncryptionIfUndecided(chatId)
             _changes.update { it + 1 }
+        }
+    }
+
+    /**
+     * A drive discovered to use a key was encrypted by its owner, so an
+     * undecided (null) flag becomes on. An explicit user opt-out (false)
+     * is never overridden.
+     */
+    private suspend fun enableEncryptionIfUndecided(chatId: Long) {
+        if (channelDao.byId(chatId)?.encryptUploads == null) {
+            channelDao.setEncryptUploads(chatId, true)
         }
     }
 
@@ -86,6 +103,7 @@ class DriveKeys(
         if (usesOwnKey(chatId)) return
         if (sharedDrives.add(chatId)) {
             channelDao.setSharedKey(chatId)
+            enableEncryptionIfUndecided(chatId)
             _changes.update { it + 1 }
         }
     }
@@ -98,10 +116,24 @@ class DriveKeys(
 
     suspend fun keyReady(chatId: Long?): Boolean = when {
         usesOwnKey(chatId) -> exists(chatId)
-        usesSharedKey(chatId) -> settingsRepository.preferences.first().keyBackupCreated
+        // A backup flag alone is not a key: the key must actually be present
+        // and readable on this device.
+        usesSharedKey(chatId) ->
+            settingsRepository.preferences.first().keyBackupCreated && exists(chatId)
         else -> false
     }
 
     suspend fun shouldEncrypt(chatId: Long?): Boolean =
-        encryptsUploads(chatId) && keyReady(chatId)
+        encryptionDecision(chatId) == EncryptionDecision.ENCRYPT
+
+    /**
+     * Three states, kept apart so "encryption wanted but the key is missing
+     * or unreadable" can never collapse into a silent plaintext upload.
+     * Send paths must fail closed on [EncryptionDecision.BLOCKED].
+     */
+    suspend fun encryptionDecision(chatId: Long?): EncryptionDecision = when {
+        !encryptsUploads(chatId) -> EncryptionDecision.PLAINTEXT
+        keyReady(chatId) -> EncryptionDecision.ENCRYPT
+        else -> EncryptionDecision.BLOCKED
+    }
 }

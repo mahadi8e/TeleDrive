@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.core.logging
 
+import com.drdisagree.teledrive.core.common.LogRedactor
 import com.drdisagree.teledrive.core.common.LogSink
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import java.io.File
@@ -28,7 +29,7 @@ class DebugLogRecorder(private val storagePaths: AppStoragePaths) : LogSink {
                     previous.delete()
                     current.renameTo(previous)
                 }
-                current.appendText(line)
+                current.appendText(LogRedactor.redact(line))
             }
         }
     }

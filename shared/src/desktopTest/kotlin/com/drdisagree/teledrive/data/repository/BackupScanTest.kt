@@ -425,6 +425,40 @@ class BackupScanTest {
         override val externalStorageRoot: File = root
     }
 
+    @Test
+    fun `automatic triggers do nothing while auto backup is off`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update {
+            it.copy(onboardingComplete = true, autoBackupEnabled = false, instantBackupEnabled = true)
+        }
+        val repository = backups(exclude = null)
+        assertNull((repository.startBackup(BackupTrigger.SCHEDULED) as AppResult.Success).value)
+        assertNull((repository.startBackup(BackupTrigger.AUTOMATIC) as AppResult.Success).value)
+        assertNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `instant trigger does nothing while instant backup is off`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update {
+            it.copy(onboardingComplete = true, autoBackupEnabled = true, instantBackupEnabled = false)
+        }
+        val result = backups(exclude = null).startBackup(BackupTrigger.AUTOMATIC)
+        assertNull((result as AppResult.Success).value)
+        assertNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
+    @Test
+    fun `manual backup still works while auto backup is off`() = runBlocking {
+        File(media, "a.jpg").writeText("a")
+        harness.settings.update {
+            it.copy(onboardingComplete = true, autoBackupEnabled = false, instantBackupEnabled = false)
+        }
+        val result = backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        assertNotNull((result as AppResult.Success).value)
+        assertNotNull(database.fileDao().byLocalPath(File(media, "a.jpg").absolutePath, TEST_CHAT))
+    }
+
     private fun backups(
         exclude: String?,
         capturedAt: Long? = null,

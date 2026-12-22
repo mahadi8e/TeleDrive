@@ -3,7 +3,9 @@ package com.drdisagree.teledrive.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.logging.DebugLogRecorder
 import com.drdisagree.teledrive.core.security.AppLockManager
+import com.drdisagree.teledrive.core.transfer.MaintenanceScheduler
 import com.drdisagree.teledrive.core.telegram.TelegramAuthState
 import com.drdisagree.teledrive.core.transfer.DamagedUploads
 import com.drdisagree.teledrive.core.update.AppRelease
@@ -52,7 +54,9 @@ class AppViewModel(
     private val updateChecker: UpdateChecker,
     private val damagedUploads: DamagedUploads,
     private val powerSaveMonitor: PowerSaveMonitor,
-    private val updateNotices: UpdateNotices
+    private val updateNotices: UpdateNotices,
+    private val maintenanceScheduler: MaintenanceScheduler,
+    private val debugLogRecorder: DebugLogRecorder
 ) : ViewModel() {
 
     val damagedUploadNames: StateFlow<List<String>> = damagedUploads.pending
@@ -82,8 +86,9 @@ class AppViewModel(
     val uiState: StateFlow<AppUiState> = combine(
         settingsRepository.preferences,
         appLockManager.locked,
+        appLockManager.initialized,
         glassPaused
-    ) { prefs, locked, paused ->
+    ) { prefs, locked, lockInitialized, paused ->
         AppUiState(
             loading = false,
             onboardingComplete = prefs.onboardingComplete,
@@ -94,7 +99,8 @@ class AppViewModel(
             pureBlack = prefs.pureBlack,
             liquidGlass = prefs.liquidGlass && !paused,
             compactLayout = prefs.layoutDensity == LayoutDensity.COMPACT,
-            locked = locked
+            // Fail closed until the first lock-state read resolves.
+            locked = prefs.appLockEnabled && (!lockInitialized || locked)
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
@@ -147,6 +153,7 @@ class AppViewModel(
 
     /** Folders live with each drive, so the check has to ask every channel. */
     private suspend fun catchUpBackup() {
+        if (!settingsRepository.preferences.first().autoBackupEnabled) return
         val channels = channelRepository.observeChannels().first()
         if (channels.all { it.backingUpFolders.isEmpty() }) return
         backupRepository.startBackup(BackupTrigger.SCHEDULED)
@@ -176,18 +183,22 @@ class AppViewModel(
     }
 
     /**
-     * Runs at most once a day whatever the notification setting says;
-     * [force] is for the notification tap, which asks for the answer now.
+     * Automatic checks run at most once a day and only while the user left
+     * "Check automatically" on; [force] is for the notification tap and other
+     * explicit manual checks, which always ask now.
      */
     fun checkForUpdate(force: Boolean = false) {
         viewModelScope.launch {
             val prefs = settingsRepository.preferences.first()
             if (!prefs.onboardingComplete) return@launch
+            if (!force && !prefs.updateCheckEnabled) return@launch
             val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckAt
             if (!force && elapsed < UPDATE_CHECK_INTERVAL_MS) return@launch
 
-            val release = updateChecker.newerRelease().getOrElse { return@launch }
+            // Stamp the attempt even on failure so an unreachable endpoint is
+            // not retried on every cold start.
             settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
+            val release = updateChecker.newerRelease().getOrElse { return@launch }
             if (!force && release?.version == prefs.skippedUpdateVersion) return@launch
             _pendingUpdate.value = release
         }
@@ -196,14 +207,17 @@ class AppViewModel(
     fun resetSession() {
         viewModelScope.launch {
             withContext(NonCancellable) {
+                maintenanceScheduler.cancelAutomaticWork()
                 telegramAuthRepository.logout()
                 localDataWiper.wipe()
+                debugLogRecorder.clear()
                 settingsRepository.clearTelegramCredentials()
                 settingsRepository.update {
                     it.copy(
                         onboardingComplete = false,
                         storageChatId = null,
-                        backupFolders = emptySet()
+                        backupFolders = emptySet(),
+                        debugLogging = false
                     )
                 }
             }

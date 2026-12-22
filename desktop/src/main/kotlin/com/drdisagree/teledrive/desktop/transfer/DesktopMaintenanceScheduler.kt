@@ -81,6 +81,13 @@ class DesktopMaintenanceScheduler(
     }
 
     @Synchronized
+    override fun cancelAutomaticWork() {
+        jobs.forEach { it.cancel() }
+        jobs.clear()
+        scheduled = null
+    }
+
+    @Synchronized
     override fun scheduleAll(
         backupEnabled: Boolean,
         backupIntervalHours: Int,

@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.core.transfer
 
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.crypto.DriveKeys
+import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.files.MimeTypes
@@ -122,6 +123,8 @@ class PreviewUploader(
             "${completed.document.remoteFileId}:${completed.document.messageId}"
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (keyMissing: KeyUnavailableException) {
+            throw keyMissing
         } catch (_: Throwable) {
             null
         } finally {

@@ -4,10 +4,12 @@ import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.network.NetworkMonitor
 import com.drdisagree.teledrive.core.network.NetworkStatus
 import com.drdisagree.teledrive.core.power.PowerMonitor
+import com.drdisagree.teledrive.data.local.dao.BackupDao
 import com.drdisagree.teledrive.data.local.dao.FileDao
 import com.drdisagree.teledrive.data.local.dao.TransferDao
 import com.drdisagree.teledrive.data.local.entity.TransferEntity
 import com.drdisagree.teledrive.domain.model.BackupState
+import com.drdisagree.teledrive.domain.model.BackupTrigger
 import com.drdisagree.teledrive.domain.model.TransferState
 import com.drdisagree.teledrive.domain.model.TransferType
 import com.drdisagree.teledrive.domain.model.UserPreferences
@@ -29,6 +31,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class TransferQueueDrainer(
     private val transferDao: TransferDao,
     private val fileDao: FileDao,
+    private val backupDao: BackupDao,
     private val transferExecutor: TransferExecutor,
     private val backupSessionTracker: BackupSessionTracker,
     private val settingsRepository: SettingsRepository,
@@ -72,7 +75,7 @@ class TransferQueueDrainer(
                                 return@launch
                             }
                             val hold = BackupGate.hold(prefs, status, powerMonitor.isCharging())
-                            val next = claimNextQueued(includeBackups = hold == null)
+                            val next = claimNextQueued(includeBackups = hold == null, prefs = prefs)
                             if (next == null) {
                                 if (hold != null && transferDao.hasQueued(TransferType.BACKUP)) {
                                     backupsHeld = true
@@ -114,7 +117,7 @@ class TransferQueueDrainer(
     suspend fun hasRunnableWork(): Boolean {
         val prefs = settingsRepository.preferences.first()
         val hold = currentHold(prefs)
-        if (nextClaimable(includeBackups = hold == null) != null) return true
+        if (nextClaimable(includeBackups = hold == null, prefs = prefs) != null) return true
         if (hold != null && transferDao.hasQueued(TransferType.BACKUP)) scheduleResume()
         return false
     }
@@ -139,12 +142,14 @@ class TransferQueueDrainer(
             settingsRepository.preferences.first { slot < concurrencyOf(it) }
         }
         if (widened != null) return true
-        val hold = currentHold(settingsRepository.preferences.first())
-        return nextClaimable(includeBackups = hold == null) != null
+        val prefs = settingsRepository.preferences.first()
+        val hold = currentHold(prefs)
+        return nextClaimable(includeBackups = hold == null, prefs = prefs) != null
     }
 
     private suspend fun nextClaimable(
         includeBackups: Boolean,
+        prefs: UserPreferences,
         skip: Set<String> = emptySet(),
         includeUploads: Boolean = true
     ): TransferEntity? {
@@ -153,14 +158,40 @@ class TransferQueueDrainer(
                     (includeUploads || type.isIncoming)
         }
         if (types.isEmpty()) return null
-        return transferDao.nextQueuedOf(types, skip.size + 1).firstOrNull { it.id !in skip }
+        // Consent-held automatic backups stay queued; look past them so a
+        // manual upload behind them is not starved.
+        val candidates = transferDao.nextQueuedOf(types, skip.size + CLAIM_LOOKAHEAD)
+        for (candidate in candidates) {
+            if (candidate.id in skip) continue
+            if (consentHeld(candidate, prefs)) continue
+            return candidate
+        }
+        return null
     }
 
-    private suspend fun claimNextQueued(includeBackups: Boolean): String? = claimLock.withLock {
+    /**
+     * Pre-upload consent recheck with the latest settings: automatic backup
+     * work only runs while auto backup (and, for instant-origin work, instant
+     * backup) is still on. Manual backup sessions and manual uploads are
+     * never held. Unknown-origin backup rows are treated as automatic.
+     */
+    private suspend fun consentHeld(transfer: TransferEntity, prefs: UserPreferences): Boolean {
+        if (transfer.type != TransferType.BACKUP) return false
+        if (prefs.autoBackupEnabled && prefs.instantBackupEnabled) return false
+        val trigger = transfer.backupSessionId
+            ?.let { backupDao.sessionById(it)?.trigger }
+        return when (trigger) {
+            BackupTrigger.MANUAL -> false
+            BackupTrigger.AUTOMATIC -> !prefs.autoBackupEnabled || !prefs.instantBackupEnabled
+            BackupTrigger.SCHEDULED, null -> !prefs.autoBackupEnabled
+        }
+    }
+
+    private suspend fun claimNextQueued(includeBackups: Boolean, prefs: UserPreferences): String? = claimLock.withLock {
         val uploading = executing.values.any { !it.isIncoming }
         var next: TransferEntity
         do {
-            next = nextClaimable(includeBackups, executing.keys, includeUploads = !uploading)
+            next = nextClaimable(includeBackups, prefs, executing.keys, includeUploads = !uploading)
                 ?: return@withLock null
         } while (transferDao.claimQueued(next.id, System.currentTimeMillis()) == 0)
         executing[next.id] = next.type
@@ -178,6 +209,14 @@ class TransferQueueDrainer(
         while (true) {
             val current = transferDao.byId(transferId) ?: return
             if (current.state != TransferState.RUNNING) return
+            if (consentHeld(current, settingsRepository.preferences.first())) {
+                // Auto/instant backup was turned off after this row was
+                // claimed or while it backed off: park it back in the queue
+                // untouched instead of uploading.
+                markState(transferId, TransferState.QUEUED)
+                refreshSession(current.backupSessionId)
+                return
+            }
 
             when (val outcome = transferExecutor.execute(current)) {
                 is TransferOutcome.Completed -> {
@@ -250,6 +289,7 @@ class TransferQueueDrainer(
         const val MAX_CONCURRENCY = 6
         const val SLOT_WAIT_MS = 5_000L
         const val IDLE_POLL_MS = 1_000L
+        const val CLAIM_LOOKAHEAD = 200
         const val BASE_BACKOFF_SECONDS = 2
         const val MAX_BACKOFF_SECONDS = 300
     }

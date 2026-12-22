@@ -60,13 +60,18 @@ class PublishDuringEditTest {
         )
     }
 
+    @Test
+    fun `an empty outbox reports no pending work`() = runBlocking {
+        assertFalse(drainer().hasPendingWork())
+    }
+
     private fun drainer() = PublishOutboxDrainer(
         fileDao = files,
         folderDao = folders,
         pendingDeleteDao = database.pendingDeleteDao(),
         telegramClient = telegram,
         manifestPublisher = FileManifestPublisher(
-            telegram, harness.codec, harness.folderPaths, database.filePartDao()
+            telegram, harness.codec, harness.folderPaths, database.filePartDao(), harness.driveKeys
         ),
         folderStateSynchronizer = harness.folderState,
         tombstoneDao = database.folderTombstoneDao(),

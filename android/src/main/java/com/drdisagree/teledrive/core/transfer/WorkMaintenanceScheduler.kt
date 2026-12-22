@@ -14,6 +14,17 @@ class WorkMaintenanceScheduler(
     private val mediaTriggerScheduler: MediaTriggerScheduler
 ) : MaintenanceScheduler {
 
+    override fun cancelAutomaticWork() {
+        val workManager = WorkManager.getInstance(context)
+        mediaTriggerScheduler.cancel()
+        workManager.cancelUniqueWork(MediaWatchWorker.UNIQUE_NAME)
+        workManager.cancelUniqueWork(MediaSweepWorker.UNIQUE_NAME)
+        workManager.cancelUniqueWork(ScheduledBackupWorker.UNIQUE_NAME)
+        workManager.cancelUniqueWork(com.drdisagree.teledrive.core.publish.PublishOutboxWorker.UNIQUE_NAME)
+        workManager.cancelUniqueWork(TransferQueueWorker.UNIQUE_NAME)
+        workManager.cancelUniqueWork(BackupResumeWorker.UNIQUE_NAME)
+    }
+
     override fun scheduleUpdateCheck(enabled: Boolean) {
         val workManager = WorkManager.getInstance(context)
         if (!enabled) {
@@ -56,6 +67,14 @@ class WorkMaintenanceScheduler(
                 PeriodicWorkRequestBuilder<MediaSweepWorker>(
                     SWEEP_INTERVAL_MINUTES,
                     TimeUnit.MINUTES
+                ).setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(
+                            if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+                        )
+                        .setRequiresCharging(chargingOnly)
+                        .setRequiresBatteryNotLow(true)
+                        .build()
                 ).build()
             )
         } else {

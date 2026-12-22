@@ -5,7 +5,7 @@ data class UserPreferences(
     val storageChatId: Long? = null,
 
     val autoBackupEnabled: Boolean = false,
-    val instantBackupEnabled: Boolean = true,
+    val instantBackupEnabled: Boolean = false,
     val startWithComputer: Boolean = true,
     val backupFolders: Set<String> = emptySet(),
     val backupWifiOnly: Boolean = false,

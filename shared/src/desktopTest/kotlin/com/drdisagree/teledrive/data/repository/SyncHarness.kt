@@ -58,7 +58,7 @@ internal class SyncHarness : AutoCloseable {
         driveKeys,
         folderMerger
     )
-    val indexSnapshot = IndexSnapshot(storagePaths, telegram, folderState)
+    val indexSnapshot = IndexSnapshot(storagePaths, telegram, folderState, driveKeys)
     val noteStore = NoteStore(storagePaths)
 
     fun newSync() = SyncRepositoryImpl(

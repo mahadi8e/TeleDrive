@@ -57,6 +57,19 @@ class PartUploader(
             .associateBy { it.partIndex }
             .toMutableMap()
 
+        // Sealed parts are larger than their plaintext slice. If earlier
+        // parts were sent the other way (key restored or encryption toggled
+        // mid-upload), discard them instead of mixing plain and sealed parts.
+        val mixed = done.values.any { part ->
+            if (encrypt) part.storedSize <= part.plainSize
+            else part.storedSize > part.plainSize
+        }
+        if (mixed) {
+            SafeLog.w(TAG, "Discarding parts sent with a different encryption state")
+            discardParts(entity.id)
+            done.clear()
+        }
+
         var uploadedBefore = done.values.sumOf { it.plainSize }
         emit(PartUploadEvent.Progress(uploadedBefore))
 

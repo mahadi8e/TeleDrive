@@ -144,7 +144,7 @@ class SplitFileMoveRebuildTest {
 
     private suspend fun publishMove() {
         val publisher = FileManifestPublisher(
-            telegram, harness.codec, harness.folderPaths, database.filePartDao()
+            telegram, harness.codec, harness.folderPaths, database.filePartDao(), harness.driveKeys
         )
         publisher.publish(files.byId(SPLIT_ID)!!)
         files.clearPendingPublish(SPLIT_ID)

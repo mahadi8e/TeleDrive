@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.data.repository
 
+import com.drdisagree.teledrive.core.crypto.DriveKeys
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
 import com.drdisagree.teledrive.core.telegram.TelegramClient
@@ -16,7 +17,8 @@ import kotlinx.serialization.json.Json
 class IndexSnapshot(
     private val storagePaths: AppStoragePaths,
     private val telegramClient: TelegramClient,
-    private val folderStateSynchronizer: FolderStateSynchronizer
+    private val folderStateSynchronizer: FolderStateSynchronizer,
+    private val driveKeys: DriveKeys
 ) {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
@@ -55,6 +57,9 @@ class IndexSnapshot(
         snapshots: List<RemoteDocument>
     ) {
         if (documents.size < MIN_ENTRIES) return
+        // The snapshot is plaintext (names, captions, sizes). Never write one
+        // for a drive whose uploads are meant to be encrypted.
+        if (driveKeys.encryptsUploads(chatId)) return
         val newest = snapshots.maxByOrNull { it.messageId }
         val ageSeconds = newest?.let { System.currentTimeMillis() / 1000 - it.dateSeconds }
         if (ageSeconds != null && ageSeconds < REFRESH_SECONDS) return

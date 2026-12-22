@@ -33,7 +33,7 @@ class MediaWatchWorker(
             "Media change seen: auto=${prefs.autoBackupEnabled} " +
                     "instant=${prefs.instantBackupEnabled} wifiOnly=${prefs.backupWifiOnly}"
         )
-        if (!prefs.autoBackupEnabled || !prefs.instantBackupEnabled) {
+        if (!prefs.onboardingComplete || !prefs.autoBackupEnabled || !prefs.instantBackupEnabled) {
             return Result.success()
         }
 
@@ -44,8 +44,8 @@ class MediaWatchWorker(
             telegramAuthRepository.authState.first { it == TelegramAuthState.Ready }
         } != null
         if (!ready) {
-            SafeLog.d(TAG, "Telegram not ready yet, retrying later")
-            return Result.retry()
+            SafeLog.d(TAG, "Telegram not ready yet")
+            return if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
         }
 
         backupRepository.startBackup(BackupTrigger.AUTOMATIC)
@@ -58,5 +58,6 @@ class MediaWatchWorker(
         private const val TAG = "MediaWatchWorker"
         private const val AUTH_TIMEOUT_MS = 45_000L
         const val UNIQUE_NAME = "media_watch"
+        private const val MAX_ATTEMPTS = 3
     }
 }

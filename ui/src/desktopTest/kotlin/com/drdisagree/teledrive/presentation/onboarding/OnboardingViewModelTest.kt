@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
@@ -36,6 +37,16 @@ class OnboardingViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `backup choices start unchecked`() {
+        val state = OnboardingUiState()
+        assertFalse(state.backupDcim)
+        assertFalse(state.backupPictures)
+        assertFalse(state.backupMovies)
+        assertFalse(state.autoBackupEnabled)
+        assertFalse(state.wifiOnly)
     }
 
     @Test

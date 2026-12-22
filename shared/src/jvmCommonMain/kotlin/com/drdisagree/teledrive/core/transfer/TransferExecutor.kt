@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.core.transfer
 
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.DriveKeys
+import com.drdisagree.teledrive.core.crypto.EncryptionDecision
 import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.files.AppStoragePaths
@@ -151,7 +152,14 @@ class TransferExecutor(
                 }
             }
 
-        val encrypt = driveKeys.shouldEncrypt(chatId)
+        val decision = driveKeys.encryptionDecision(chatId)
+        if (decision == EncryptionDecision.BLOCKED) {
+            // Encryption is on for this drive but its key is missing or
+            // unreadable here. Send nothing — no bytes, caption or preview —
+            // until the user restores the key.
+            throw KeyUnavailableException(driveKeys.aliasFor(chatId))
+        }
+        val encrypt = decision == EncryptionDecision.ENCRYPT
         val uploadSize = sourceFile.length()
         val sizeChanged = entity.sizeBytes != uploadSize
         val previousIcon = entity.iconFileId

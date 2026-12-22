@@ -8,6 +8,8 @@ import androidx.room.RoomRawQuery
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.crypto.DriveKeys
+import com.drdisagree.teledrive.core.crypto.EncryptionDecision
+import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.files.FileImporter
 import com.drdisagree.teledrive.core.files.FileNameUtils
@@ -440,6 +442,10 @@ class FileRepositoryImpl(
         remoteFileId: String,
         chatId: Long
     ): AppResult<FileEntity> = try {
+        if (driveKeys.encryptionDecision(chatId) == EncryptionDecision.BLOCKED) {
+            // The copy's caption would carry the name/path in plaintext.
+            return AppResult.Failure(AppError.KeyUnreadable)
+        }
         val manifest = RemoteFileManifest(
             fileId = copy.id,
             name = copy.name,
@@ -474,6 +480,8 @@ class FileRepositoryImpl(
                 backupState = BackupState.BACKED_UP
             )
         )
+    } catch (_: KeyUnavailableException) {
+        AppResult.Failure(AppError.KeyUnreadable)
     } catch (e: TelegramException) {
         AppResult.Failure(
             if (e.isRateLimit) AppError.RateLimited(e.retryAfterSeconds ?: 0)

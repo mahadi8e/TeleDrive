@@ -20,7 +20,10 @@ class PublishOutboxWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        if (!telegramSession.ensureReady()) return Result.retry()
+        if (!drainer.hasPendingWork()) return Result.success()
+        if (!telegramSession.ensureReady()) {
+            return if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
+        }
         var channelsReady = false
         var lastPublished = 0
         var lastTotal = 0
@@ -42,7 +45,11 @@ class PublishOutboxWorker(
                 show(foregroundInfo(lastPublished, lastTotal, secondsLeft))
             }
         )
-        return if (drained) Result.success() else Result.retry()
+        return if (drained || runAttemptCount >= MAX_ATTEMPTS) {
+            Result.success()
+        } else {
+            Result.retry()
+        }
     }
 
     private fun foregroundInfo(
@@ -89,5 +96,6 @@ class PublishOutboxWorker(
         const val UNIQUE_NAME = "publish-outbox"
         private const val FOREGROUND_MIN_FILES = 10
         private const val REQUEST_CODE = 6
+        private const val MAX_ATTEMPTS = 5
     }
 }

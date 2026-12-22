@@ -35,11 +35,10 @@ fun AppError.toUiText(): UiText = when (this) {
     is AppError.NetworkUnavailable -> UiText.Resource(Res.string.error_no_internet)
     is AppError.Timeout -> UiText.Resource(Res.string.error_timed_out)
     is AppError.AuthenticationRequired -> UiText.Resource(Res.string.error_sign_in_required)
-    is AppError.AuthenticationFailed ->
-        reason?.let(UiText::Plain) ?: UiText.Resource(Res.string.error_authentication_failed)
+    is AppError.AuthenticationFailed -> UiText.Resource(Res.string.error_authentication_failed)
 
     is AppError.RateLimited -> UiText.Resource(Res.string.error_rate_limited, retryAfterSeconds)
-    is AppError.TelegramError -> UiText.Resource(Res.string.error_telegram, message)
+    is AppError.TelegramError -> UiText.Resource(Res.string.error_telegram, code.toString())
     is AppError.KeyUnreadable -> UiText.Resource(Res.string.error_key_unreadable)
     is AppError.FileTooLarge -> UiText.Resource(
         Res.string.error_file_too_large,
@@ -69,12 +68,10 @@ fun AppError.toUiText(): UiText = when (this) {
     is AppError.InvalidPhoneNumber -> UiText.Resource(Res.string.error_invalid_phone)
     is AppError.IncorrectCode -> UiText.Resource(Res.string.error_incorrect_code)
     is AppError.IncorrectPassword -> UiText.Resource(Res.string.error_incorrect_password)
-    is AppError.UnsupportedOperation ->
-        reason?.let(UiText::Plain) ?: UiText.Resource(Res.string.error_not_supported)
+    is AppError.UnsupportedOperation -> UiText.Resource(Res.string.error_not_supported)
 
     is AppError.EncryptionFailure -> UiText.Resource(Res.string.error_encryption_failed)
-    is AppError.TransferFailed ->
-        reason?.let(UiText::Plain) ?: UiText.Resource(Res.string.error_transfer_incomplete)
+    is AppError.TransferFailed -> UiText.Resource(Res.string.error_transfer_incomplete)
 
-    is AppError.Unknown -> message?.let(UiText::Plain) ?: UiText.Resource(Res.string.error_unknown)
+    is AppError.Unknown -> UiText.Resource(Res.string.error_unknown)
 }

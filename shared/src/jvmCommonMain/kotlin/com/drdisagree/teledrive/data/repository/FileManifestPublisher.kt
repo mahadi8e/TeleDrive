@@ -2,6 +2,9 @@ package com.drdisagree.teledrive.data.repository
 
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.crypto.DriveKeys
+import com.drdisagree.teledrive.core.crypto.EncryptionDecision
+import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramException
 import com.drdisagree.teledrive.core.transfer.FileParts
@@ -16,11 +19,18 @@ class FileManifestPublisher(
     private val telegramClient: TelegramClient,
     private val manifestCodec: ManifestCodec,
     private val folderPathResolver: FolderPathResolver,
-    private val filePartDao: FilePartDao
+    private val filePartDao: FilePartDao,
+    private val driveKeys: DriveKeys
 ) {
 
     suspend fun publish(entity: FileEntity): AppResult<Unit> {
         val chatId = entity.chatId ?: return AppResult.Success(Unit)
+        // A caption carries the file name and folder path. When encryption is
+        // wanted but the key is missing, publishing would leak them in
+        // plaintext (or crash sealing); keep the change pending instead.
+        if (driveKeys.encryptionDecision(chatId) == EncryptionDecision.BLOCKED) {
+            return AppResult.Failure(AppError.KeyUnreadable)
+        }
         val messageId = entity.messageId ?: return AppResult.Success(Unit)
         val fileManifest = RemoteFileManifest(
             fileId = entity.id,
@@ -56,6 +66,8 @@ class FileManifestPublisher(
                 manifestCodec.encode(manifest, entity.isEncrypted, chatId)
             )
             AppResult.Success(Unit)
+        } catch (_: KeyUnavailableException) {
+            AppResult.Failure(AppError.KeyUnreadable)
         } catch (e: TelegramException) {
             AppResult.Failure(
                 if (e.isRateLimit) AppError.RateLimited(e.retryAfterSeconds ?: 0)

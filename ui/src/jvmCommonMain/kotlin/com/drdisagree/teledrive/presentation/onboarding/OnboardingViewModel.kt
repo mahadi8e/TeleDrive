@@ -376,6 +376,9 @@ class OnboardingViewModel(
                 it.copy(
                     onboardingComplete = true,
                     autoBackupEnabled = state.autoBackupEnabled,
+                    // Instant backup is a separate opt-in in Settings; onboarding
+                    // never turns it on silently.
+                    instantBackupEnabled = false,
                     backupWifiOnly = state.wifiOnly
                 )
             }
@@ -384,7 +387,7 @@ class OnboardingViewModel(
                 backupIntervalHours = 24,
                 wifiOnly = state.wifiOnly,
                 chargingOnly = false,
-                instantBackup = state.autoBackupEnabled
+                instantBackup = false
             )
             syncRepository.fullResync()
             channelRepository.refresh()

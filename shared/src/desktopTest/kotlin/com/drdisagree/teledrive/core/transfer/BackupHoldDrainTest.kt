@@ -6,13 +6,16 @@ import com.drdisagree.teledrive.core.crypto.SecureFileDeleter
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.network.NetworkStatus
 import com.drdisagree.teledrive.data.local.database.TeleDriveDatabase
+import com.drdisagree.teledrive.data.local.entity.BackupSessionEntity
 import com.drdisagree.teledrive.data.local.entity.FileEntity
 import com.drdisagree.teledrive.data.local.entity.TransferEntity
 import com.drdisagree.teledrive.data.remote.telegram.ManifestCodec
 import com.drdisagree.teledrive.data.repository.ActiveChannel
 import com.drdisagree.teledrive.data.repository.FakeSettings
 import com.drdisagree.teledrive.data.repository.FolderPathResolver
+import com.drdisagree.teledrive.domain.model.BackupSessionStatus
 import com.drdisagree.teledrive.domain.model.BackupState
+import com.drdisagree.teledrive.domain.model.BackupTrigger
 import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.TransferState
 import com.drdisagree.teledrive.domain.model.TransferType
@@ -160,7 +163,31 @@ class BackupHoldDrainTest {
             assertEquals(TransferState.RUNNING, transfers.byId("upload")!!.state)
         }
 
-    private suspend fun queue(id: String, type: TransferType, fileId: String? = null) {
+    @Test
+    fun `queued automatic backup is held after auto backup is turned off`() = runBlocking {
+        database.backupDao().upsertSession(
+            BackupSessionEntity(
+                id = "auto", trigger = BackupTrigger.AUTOMATIC,
+                status = BackupSessionStatus.RUNNING, startedAt = 1
+            )
+        )
+        queue("backup", TransferType.BACKUP, sessionId = "auto")
+        queue("upload", TransferType.UPLOAD)
+        val drainer = drainer(
+            UserPreferences(onboardingComplete = true, autoBackupEnabled = false),
+            charging = true
+        )
+        drainer.drain(isStopped = { false }, onTerminalFailure = {})
+        assertEquals(TransferState.QUEUED, transfers.byId("backup")!!.state)
+        assertEquals(TransferState.FAILED, transfers.byId("upload")!!.state)
+    }
+
+    private suspend fun queue(
+        id: String,
+        type: TransferType,
+        fileId: String? = null,
+        sessionId: String? = null
+    ) {
         transfers.upsert(
             TransferEntity(
                 id = id,
@@ -173,6 +200,7 @@ class BackupHoldDrainTest {
                 remoteFileId = null,
                 sizeBytes = 1,
                 state = TransferState.QUEUED,
+                backupSessionId = sessionId,
                 createdAt = 1,
                 updatedAt = 1
             )
@@ -229,6 +257,7 @@ class BackupHoldDrainTest {
         return TransferQueueDrainer(
             transferDao = transfers,
             fileDao = database.fileDao(),
+            backupDao = database.backupDao(),
             transferExecutor = executor,
             backupSessionTracker = NoOpBackupSessionTracker(),
             settingsRepository = settings,

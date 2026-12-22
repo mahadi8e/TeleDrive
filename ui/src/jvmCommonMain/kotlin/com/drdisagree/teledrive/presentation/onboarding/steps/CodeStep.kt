@@ -6,7 +6,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +34,7 @@ internal fun CodeStep(
     onSubmit: (String) -> Unit,
     onResend: () -> Unit
 ) {
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     OnboardingPage(
         icon = Icons.Filled.Sms,
         title = stringResource(Res.string.onboarding_enter_code),
@@ -49,6 +49,7 @@ internal fun CodeStep(
             },
             label = stringResource(Res.string.onboarding_code),
             keyboardType = KeyboardType.NumberPassword,
+            password = true,
             enabled = !working
         )
         ErrorAndAction(
@@ -56,7 +57,7 @@ internal fun CodeStep(
             error = error,
             actionLabel = stringResource(Res.string.onboarding_verify),
             enabled = code.isNotBlank(),
-            onAction = { onSubmit(code) }
+            onAction = { val entered = code; code = ""; onSubmit(entered) }
         )
         TextButton(
             onClick = onResend,

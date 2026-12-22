@@ -15,16 +15,21 @@ class AppLockManager(
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
     private var backgroundedAt: Long? = null
-    private var initialized = false
+
+    private val _initialized = MutableStateFlow(false)
+
+    /** False until the first preferences read resolves the lock state. */
+    val initialized: StateFlow<Boolean> = _initialized.asStateFlow()
 
     suspend fun onAppStarted() {
         val prefs = settingsRepository.preferences.first()
         if (!prefs.appLockEnabled) {
             _locked.value = false
+            _initialized.value = true
             return
         }
-        if (!initialized) {
-            initialized = true
+        if (!_initialized.value) {
+            _initialized.value = true
             _locked.value = true
             return
         }

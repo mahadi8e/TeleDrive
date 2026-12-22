@@ -101,8 +101,11 @@ class TelegramAuthRepositoryImpl(
     override suspend fun resendCode(): AppResult<Unit> =
         runTelegram { telegramClient.resendCode() }
 
-    override suspend fun logout(): AppResult<Unit> =
-        runTelegram { telegramClient.logout() }
+    override suspend fun logout(): AppResult<Boolean> = try {
+        AppResult.Success(telegramClient.logout())
+    } catch (e: TelegramException) {
+        AppResult.Failure(e.toAppError())
+    }
 
     override suspend fun getCurrentUser(): AppResult<TelegramUser> = try {
         AppResult.Success(telegramClient.getCurrentUser())

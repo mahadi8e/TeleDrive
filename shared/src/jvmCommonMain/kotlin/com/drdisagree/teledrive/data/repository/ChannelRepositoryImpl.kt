@@ -63,7 +63,7 @@ class ChannelRepositoryImpl(
                         chatId = channel.chatId,
                         title = channel.title,
                         remoteFileCount = channel.documentCount,
-                        encryptUploads = false,
+                        encryptUploads = null,
                         addedAt = now,
                         lastOpenedAt = 0
                     )
@@ -88,7 +88,7 @@ class ChannelRepositoryImpl(
             .filter { it.chatId !in remoteIds && it.chatId != activeId }
             .forEach { stale ->
                 if (telegramClient.chatExists(stale.chatId) == false) {
-                    SafeLog.w(TAG, "Dropping a drive no longer on the account #${stale.chatId}")
+                    SafeLog.w(TAG, "Dropping a drive no longer on the account")
                     forget(stale.chatId)
                 }
             }
@@ -158,7 +158,7 @@ class ChannelRepositoryImpl(
             StorageChannelEntity(
                 chatId = created.chatId,
                 title = created.title,
-                encryptUploads = false,
+                encryptUploads = null,
                 addedAt = now,
                 lastOpenedAt = 0
             )

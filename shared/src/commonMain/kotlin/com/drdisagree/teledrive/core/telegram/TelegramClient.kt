@@ -69,7 +69,8 @@ interface TelegramClient {
 
     suspend fun resendCode()
 
-    suspend fun logout()
+    /** True only when the server confirmed sign-out; local data is dropped either way. */
+    suspend fun logout(): Boolean
 
     suspend fun getCurrentUser(): TelegramUser
 

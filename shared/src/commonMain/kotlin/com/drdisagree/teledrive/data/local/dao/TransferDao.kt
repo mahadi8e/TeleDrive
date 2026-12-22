@@ -33,8 +33,12 @@ interface TransferDao {
     suspend fun hasPendingUpload(fileId: String): Boolean
 
     @Query(
+        // Only orphan backup rows join a session. Rewriting the session of a
+        // row that already has one (or of a manual upload) would launder its
+        // origin and defeat the automatic-backup consent gate in the drainer.
         """UPDATE transfers SET backupSessionId = :sessionId
-           WHERE fileId IN (:fileIds) AND state IN ('QUEUED', 'RUNNING')"""
+           WHERE fileId IN (:fileIds) AND state IN ('QUEUED', 'RUNNING')
+             AND type = 'BACKUP' AND backupSessionId IS NULL"""
     )
     suspend fun adoptIntoSession(fileIds: List<String>, sessionId: String)
 

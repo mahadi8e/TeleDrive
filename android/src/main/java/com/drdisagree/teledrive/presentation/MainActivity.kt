@@ -23,12 +23,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.drdisagree.teledrive.core.common.AppNotifications
 import com.drdisagree.teledrive.core.files.PendingShare
 import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.core.security.SensitiveScreens
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.presentation.platform.LauncherIconSwitcher
 import com.drdisagree.teledrive.presentation.platform.ProvidePlatformActions
 import com.drdisagree.teledrive.presentation.platform.ProvideTvFocus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -57,8 +59,15 @@ class MainActivity : FragmentActivity() {
     private fun observeScreenshotProtection() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                settingsRepository.preferences
-                    .map { it.appLockEnabled || it.blockScreenCapture }
+                combine(
+                    settingsRepository.preferences,
+                    SensitiveScreens.visibleCount
+                ) { prefs, sensitiveVisible ->
+                    // Login/QR (onboarding) and passphrase screens are always
+                    // protected; after that the user's own settings decide.
+                    !prefs.onboardingComplete || prefs.appLockEnabled ||
+                            prefs.blockScreenCapture || sensitiveVisible > 0
+                }
                     .distinctUntilChanged()
                     .collect { locked ->
                         if (locked) {
@@ -155,6 +164,13 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         applyWindowBackground()
+        // Fail closed from the first frame: the flag is only cleared once
+        // preferences prove onboarding is done and protection is off.
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
+        )
+        pipController.setSecureWindow(true)
         observeScreenshotProtection()
         observeLauncherIcon()
         handleIntent(intent)

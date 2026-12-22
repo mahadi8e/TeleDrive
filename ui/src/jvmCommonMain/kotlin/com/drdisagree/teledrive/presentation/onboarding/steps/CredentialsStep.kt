@@ -12,7 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,9 +40,9 @@ internal fun CredentialsStep(
     error: UiText?,
     onSubmit: (String, String) -> Unit
 ) {
-    var apiId by rememberSaveable { mutableStateOf("") }
-    var apiHash by rememberSaveable { mutableStateOf("") }
-    var showGuide by rememberSaveable { mutableStateOf(false) }
+    var apiId by remember { mutableStateOf("") }
+    var apiHash by remember { mutableStateOf("") }
+    var showGuide by remember { mutableStateOf(false) }
 
     OnboardingPage(
         icon = Icons.Filled.Key,
@@ -74,6 +74,8 @@ internal fun CredentialsStep(
             value = apiHash,
             onChange = { apiHash = it },
             label = stringResource(Res.string.onboarding_api_hash),
+            keyboardType = KeyboardType.Password,
+            password = true,
             enabled = !working
         )
         ErrorAndAction(
@@ -81,7 +83,7 @@ internal fun CredentialsStep(
             error = error,
             actionLabel = stringResource(Res.string.onboarding_action_continue),
             enabled = apiId.isNotBlank() && apiHash.isNotBlank(),
-            onAction = { onSubmit(apiId, apiHash) }
+            onAction = { val id = apiId; val hash = apiHash; apiHash = ""; onSubmit(id, hash) }
         )
     }
 

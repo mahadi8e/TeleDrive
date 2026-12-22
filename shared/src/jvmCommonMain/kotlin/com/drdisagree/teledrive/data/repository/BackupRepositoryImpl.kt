@@ -27,6 +27,7 @@ import com.drdisagree.teledrive.domain.model.BackupTrigger
 import com.drdisagree.teledrive.domain.model.ExclusionType
 import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.TransferState
+import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.BackupRepository
 import com.drdisagree.teledrive.domain.repository.ChannelRepository
 import com.drdisagree.teledrive.domain.repository.ExclusionRepository
@@ -66,6 +67,14 @@ class BackupRepositoryImpl(
 
     private val scanLock = Mutex()
 
+    private fun automaticBackupAllowed(trigger: BackupTrigger, prefs: UserPreferences): Boolean =
+        when (trigger) {
+            BackupTrigger.MANUAL -> true
+            BackupTrigger.SCHEDULED -> prefs.onboardingComplete && prefs.autoBackupEnabled
+            BackupTrigger.AUTOMATIC ->
+                prefs.onboardingComplete && prefs.autoBackupEnabled && prefs.instantBackupEnabled
+        }
+
     override fun observeActiveSession(): Flow<BackupSession?> =
         backupDao.observeActiveSession().map { it?.toDomain() }
 
@@ -80,6 +89,13 @@ class BackupRepositoryImpl(
         }
 
         val prefs = settingsRepository.preferences.first()
+        if (!automaticBackupAllowed(trigger, prefs)) {
+            // Consent gate: automatic/scheduled scans never run while auto
+            // backup is off, whatever stale worker or trigger asked. Success,
+            // not Failure, so workers do not retry-loop a consent-off device.
+            SafeLog.d(TAG, "Backup scan skipped: automatic backup is off")
+            return AppResult.Success(null)
+        }
         val channels = channelRepository.observeChannels().first()
             .filter { it.backingUpFolders.isNotEmpty() }
         if (channels.isEmpty()) {
@@ -106,7 +122,7 @@ class BackupRepositoryImpl(
                 if (!root.exists()) continue
                 if (root.listFiles() == null) {
                     unreadable++
-                    SafeLog.w(TAG, "Backup folder cannot be read: $folderPath")
+                    SafeLog.w(TAG, "A backup folder cannot be read")
                     continue
                 }
                 root.walkTopDown()
@@ -189,6 +205,12 @@ class BackupRepositoryImpl(
             return AppResult.Success(null)
         }
 
+        // Re-read the latest settings right before queueing: the user may
+        // have turned auto backup off while this scan was running.
+        if (!automaticBackupAllowed(trigger, settingsRepository.preferences.first())) {
+            SafeLog.d(TAG, "Backup scan discarded: automatic backup turned off")
+            return AppResult.Success(null)
+        }
         val session = BackupSessionEntity(
             id = UUID.randomUUID().toString(),
             trigger = trigger,

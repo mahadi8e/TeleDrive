@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,9 +52,9 @@ internal fun PhoneStep(
     onOpenProxy: () -> Unit,
     onSubmit: (String) -> Unit
 ) {
-    var national by rememberSaveable { mutableStateOf("") }
-    var picking by rememberSaveable { mutableStateOf(false) }
-    var typedBeforeCountries by rememberSaveable { mutableStateOf(false) }
+    var national by remember { mutableStateOf("") }
+    var picking by remember { mutableStateOf(false) }
+    var typedBeforeCountries by remember { mutableStateOf(false) }
     val manual = countryLoadState == CountryLoadState.FAILED || typedBeforeCountries
     val callingCode = if (manual) "" else selectedCountry?.callingCode.orEmpty()
 

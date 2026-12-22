@@ -13,11 +13,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.drdisagree.teledrive.core.security.SensitiveScreens
 import com.drdisagree.teledrive.presentation.components.FocusRingHost
 import com.drdisagree.teledrive.presentation.components.dpadExit
 import com.drdisagree.teledrive.resources.settings_key_hint
@@ -44,6 +46,10 @@ fun KeyRestoreDialog(
     onConfirm: (passphrase: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    DisposableEffect(Unit) {
+        SensitiveScreens.acquire()
+        onDispose { SensitiveScreens.release() }
+    }
     var passphrase by remember { mutableStateOf("") }
     GlassAlertDialog(
         onDismissRequest = onDismiss,

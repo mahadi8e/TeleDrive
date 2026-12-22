@@ -278,7 +278,7 @@
     <string name="onboarding_toggle_camera">Camera (DCIM)</string>
     <string name="onboarding_toggle_movies">Movies</string>
     <string name="onboarding_toggle_pictures">Pictures</string>
-    <string name="onboarding_toggle_wifi_only">Wi-Fi only</string>
+    <string name="onboarding_toggle_wifi_only">Unmetered network only</string>
 
     <!-- Home -->
     <plurals name="home_active_transfers">
@@ -287,7 +287,7 @@
     </plurals>
     <string name="home_backing_up">Backing up…</string>
     <string name="home_backup_waiting_charger">Waiting for charger</string>
-    <string name="home_backup_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="home_backup_waiting_wifi">Waiting for an unmetered network</string>
     <string name="home_backing_up_new_files">Backing up new files</string>
     <string name="home_backup_all_in_telegram">Every file is in Telegram</string>
     <string name="home_backup_at">Last backup %1$s</string>
@@ -723,7 +723,7 @@
     <string name="settings_skip_files_larger_than">Skip files larger than</string>
     <string name="settings_uploads_photos_videos_soon">Uploads photos and videos as soon as they appear</string>
     <string name="settings_uploads_new_files_soon">Uploads new and changed files as soon as they appear</string>
-    <string name="settings_wi_fi_only">Back up on Wi-Fi only</string>
+    <string name="settings_wi_fi_only">Back up on unmetered networks only</string>
     <string name="settings_wi_fi_only_summary">Automatic backups wait for an unmetered network</string>
     <string name="settings_start_with_computer">Start with computer</string>
     <string name="settings_start_with_computer_summary">Opens in the tray so backups keep running</string>
@@ -841,7 +841,8 @@
     <!-- Settings: advanced -->
     <string name="settings_debug_logging">Debug logging</string>
     <string name="settings_share_debug_log">Share log</string>
-    <string name="settings_share_debug_log_subtitle">Send the debug log to attach to a bug report</string>
+    <string name="settings_share_debug_log_subtitle">Logs are redacted, but check before sharing — only send to someone you trust</string>
+    <string name="message_remote_logout_unconfirmed">Signed out on this device, but Telegram could not confirm it. Check Telegram Settings, Devices, and end this session there if it is still listed.</string>
     <string name="settings_show_debug_log">Show log file</string>
     <string name="settings_show_debug_log_subtitle">Open the debug log to attach to a bug report</string>
     <string name="settings_debug_log_reveal_failed">Couldn't open the log folder</string>
@@ -852,7 +853,7 @@
     <string name="settings_proxy">Proxy</string>
     <string name="settings_proxy_subtitle">Reach Telegram where it is blocked</string>
     <string name="settings_retry_attempts">Retry attempts</string>
-    <string name="settings_transfers_wi_fi_only">Transfer on Wi-Fi only</string>
+    <string name="settings_transfers_wi_fi_only">Transfer on unmetered networks only</string>
     <string name="settings_transfers_wi_fi_only_summary">Applies to all uploads, downloads and backups</string>
 
     <!-- Exclusions -->

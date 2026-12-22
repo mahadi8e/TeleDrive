@@ -13,11 +13,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.drdisagree.teledrive.core.security.SensitiveScreens
 import com.drdisagree.teledrive.presentation.components.FocusRingHost
 import com.drdisagree.teledrive.presentation.components.dpadExit
 import com.drdisagree.teledrive.resources.settings_change_passphrase
@@ -47,6 +49,10 @@ fun KeyBackupDialog(
     onDismiss: () -> Unit,
     changing: Boolean = false
 ) {
+    DisposableEffect(Unit) {
+        SensitiveScreens.acquire()
+        onDispose { SensitiveScreens.release() }
+    }
     var passphrase by remember { mutableStateOf("") }
     var repeated by remember { mutableStateOf("") }
     var hint by remember { mutableStateOf("") }

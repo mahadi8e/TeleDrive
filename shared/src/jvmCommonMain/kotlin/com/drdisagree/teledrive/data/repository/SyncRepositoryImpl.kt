@@ -164,7 +164,7 @@ class SyncRepositoryImpl(
             fileDao.filesWithRemote().associate { it.id to it.messageId }
         }
         val folderCache = mutableMapOf<String, String?>()
-        SafeLog.d(TAG, "Sync start chat=$chatId incremental=$incremental")
+        SafeLog.d(TAG, "Sync start incremental=$incremental")
         var inserted = fromSnapshot
         var updated = 0
         var locked = 0

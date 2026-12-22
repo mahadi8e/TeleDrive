@@ -40,6 +40,7 @@ import com.drdisagree.teledrive.resources.message_backing_up_new_folder
 import com.drdisagree.teledrive.resources.message_cache_cleared
 import com.drdisagree.teledrive.resources.message_key_backup_saved
 import com.drdisagree.teledrive.resources.message_key_restored
+import com.drdisagree.teledrive.resources.message_remote_logout_unconfirmed
 import com.drdisagree.teledrive.resources.message_rebuild_done
 import com.drdisagree.teledrive.resources.message_thumbnails_cleared
 import com.drdisagree.teledrive.resources.message_wrong_passphrase
@@ -175,6 +176,9 @@ class SettingsViewModel(
     )
 
     private suspend fun scanForNewBackupWork() {
+        // Choosing a folder is not consent to upload it right away. With auto
+        // backup off the folder is only recorded; Backup now stays manual.
+        if (!settingsRepository.preferences.first().autoBackupEnabled) return
         when (val result = backupRepository.startBackup(BackupTrigger.MANUAL)) {
             is AppResult.Success -> result.value?.let {
                 _messages.tryEmit(UiText.Resource(Res.string.message_backing_up_new_folder))
@@ -470,15 +474,23 @@ class SettingsViewModel(
                 when (val result = telegramAuthRepository.logout()) {
                     is AppResult.Success -> {
                         withContext(NonCancellable) {
+                            maintenanceScheduler.cancelAutomaticWork()
                             localDataWiper.wipe()
+                            debugLogRecorder.clear()
                             settingsRepository.clearTelegramCredentials()
                             settingsRepository.update {
                                 it.copy(
                                     onboardingComplete = false,
                                     storageChatId = null,
-                                    backupFolders = emptySet()
+                                    backupFolders = emptySet(),
+                                    debugLogging = false
                                 )
                             }
+                        }
+                        if (!result.value) {
+                            _messages.tryEmit(
+                                UiText.Resource(Res.string.message_remote_logout_unconfirmed)
+                            )
                         }
                         onLoggedOut()
                     }

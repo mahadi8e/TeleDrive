@@ -4,7 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import com.drdisagree.teledrive.core.telegram.CodeDeliveryChannel
@@ -27,7 +27,7 @@ internal fun EmailCodeStep(
     codeLength: Int?,
     onSubmit: (String) -> Unit
 ) {
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     OnboardingPage(
         icon = Icons.Filled.Email,
         title = stringResource(Res.string.onboarding_email_code_title),
@@ -42,6 +42,7 @@ internal fun EmailCodeStep(
             },
             label = stringResource(Res.string.onboarding_code),
             keyboardType = KeyboardType.NumberPassword,
+            password = true,
             enabled = !working
         )
         ErrorAndAction(
@@ -49,7 +50,7 @@ internal fun EmailCodeStep(
             error = error,
             actionLabel = stringResource(Res.string.onboarding_verify),
             enabled = code.isNotBlank(),
-            onAction = { onSubmit(code) }
+            onAction = { val entered = code; code = ""; onSubmit(entered) }
         )
     }
 }

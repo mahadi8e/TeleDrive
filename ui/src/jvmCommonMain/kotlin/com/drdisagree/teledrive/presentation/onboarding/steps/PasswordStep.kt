@@ -4,7 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import com.drdisagree.teledrive.presentation.common.UiText
@@ -26,7 +26,7 @@ internal fun PasswordStep(
     hint: String?,
     onSubmit: (String) -> Unit
 ) {
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     OnboardingPage(
         icon = Icons.Filled.Lock,
         title = stringResource(Res.string.onboarding_two_step_verification),
@@ -46,7 +46,7 @@ internal fun PasswordStep(
             error = error,
             actionLabel = stringResource(Res.string.onboarding_sign),
             enabled = password.isNotEmpty(),
-            onAction = { onSubmit(password) }
+            onAction = { val entered = password; password = ""; onSubmit(entered) }
         )
     }
 }

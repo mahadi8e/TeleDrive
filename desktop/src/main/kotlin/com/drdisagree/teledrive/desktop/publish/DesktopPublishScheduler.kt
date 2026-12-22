@@ -22,6 +22,7 @@ class DesktopPublishScheduler(
         if (!draining.compareAndSet(false, true)) return
         scope.launch {
             try {
+                if (!drainer.hasPendingWork()) return@launch
                 var attempts = 0
                 while (!drainer.drain(isStopped = { false }) && attempts++ < MAX_ATTEMPTS) {
                     delay(RETRY_DELAY_SECONDS.seconds)
