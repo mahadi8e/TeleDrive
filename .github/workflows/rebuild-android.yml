@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   android:
-    name: Android review APK (v1.8.1)
+    name: Android release APK (v1.8.1, com.mahadi8e.teledrive)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,14 +25,22 @@ jobs:
       - name: Build FFmpeg audio decoder
         uses: ./.github/actions/build-ffmpeg-decoder
 
-      - name: Assemble review APK (arm64-v8a)
-        run: ./gradlew :android:assembleReview -PwithFfmpegDecoder -Pabi=arm64-v8a
+      - name: Decode keystore
+        run: echo "${{ secrets.KEYSTORE }}" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+
+      - name: Assemble signed release APK (arm64-v8a)
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew :android:assembleRelease -PwithFfmpegDecoder -Pabi=arm64-v8a
 
       - name: List outputs
-        run: ls -lh android/build/outputs/apk/review/
+        run: ls -lh android/build/outputs/apk/release/
 
       - uses: actions/upload-artifact@v7
         with:
           name: TeleDrive-android-rebuild
-          path: android/build/outputs/apk/review/*.apk
+          path: android/build/outputs/apk/release/*.apk
           if-no-files-found: error
