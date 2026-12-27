@@ -25,6 +25,8 @@ data class RemoteFileManifest(
     @SerialName("e") val encrypted: Boolean = false,
     @SerialName("ct") val createdAt: Long,
     @SerialName("mt") val modifiedAt: Long,
+    // Provenance only: the timestamp already lives in ct, under the existing encryption policy.
+    @SerialName("tk") val captureTimeKnown: Boolean? = null,
     @SerialName("w") val width: Int? = null,
     @SerialName("ht") val height: Int? = null,
     @SerialName("d") val durationMs: Long? = null,

@@ -27,6 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.presentation.common.UiText
 import com.drdisagree.teledrive.presentation.components.ChoiceDialog
+import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
+import com.drdisagree.teledrive.resources.settings_hidden_files_auto_lock
+import com.drdisagree.teledrive.resources.settings_hidden_files_auto_lock_minutes
+import com.drdisagree.teledrive.presentation.settings.SettingsSliderRow
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.LocalHiddenFilesGate
 import com.drdisagree.teledrive.presentation.platform.requestHiddenFilesLockChange
@@ -226,6 +230,12 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
                 }
             )
         }
+        add(visible = hiddenFilesGate != null && prefs.hiddenFilesLockEnabled) {
+            HiddenFilesTimeoutSlider(
+                minutes = prefs.hiddenFilesLockTimeoutMinutes,
+                onChange = { minutes -> viewModel.update { it.copy(hiddenFilesLockTimeoutMinutes = minutes) } }
+            )
+        }
         add(visible = capabilities.supportsAppLock && prefs.appLockEnabled) {
             SettingsClickRow(
                 icon = Icons.Filled.LockClock,
@@ -350,6 +360,19 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
             )
         }
     }
+}
+
+@Composable
+internal fun HiddenFilesTimeoutSlider(minutes: Int, onChange: (Int) -> Unit) {
+    SettingsSliderRow(
+        icon = Icons.Filled.LockClock,
+        title = stringResource(Res.string.settings_hidden_files_auto_lock),
+        value = HiddenFilesLockTimeout.validated(minutes),
+        range = HiddenFilesLockTimeout.range,
+        onChange = onChange,
+        valueLabel = { stringResource(Res.string.settings_hidden_files_auto_lock_minutes, it) },
+        showRangeLabels = true
+    )
 }
 
 private val lockTimeoutOptions = listOf(0, 1, 5, 10, 15, 30)

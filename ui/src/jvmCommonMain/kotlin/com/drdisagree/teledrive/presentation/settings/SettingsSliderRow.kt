@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.presentation.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,8 +27,9 @@ fun SettingsSliderRow(
     value: Int,
     range: IntRange,
     onChange: (Int) -> Unit,
-    valueLabel: (Int) -> String = { it.toString() },
-    icon: ImageVector? = null
+    valueLabel: @Composable (Int) -> String = { it.toString() },
+    icon: ImageVector? = null,
+    showRangeLabels: Boolean = false
 ) {
     var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
     Row(
@@ -65,6 +67,17 @@ fun SettingsSliderRow(
                 steps = (range.last - range.first - 1).coerceAtLeast(0),
                 modifier = Modifier.semantics { contentDescription = title }
             )
+            if (showRangeLabels) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = SettingsRowVerticalPadding),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(valueLabel(range.first), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(valueLabel(range.last), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

@@ -262,8 +262,19 @@ class BackupScanTest {
 
             val entity = database.fileDao().byLocalPath(photo.absolutePath, TEST_CHAT)!!
             assertEquals(taken, entity.createdAt)
+            assertEquals(true, entity.captureTimeKnown)
             assertEquals(photo.lastModified(), entity.modifiedAt)
         }
+
+    @Test
+    fun `a photo without capture metadata uses its added time rather than file mtime`() = runBlocking {
+        val photo = File(media, "no-date.jpg").apply { writeText("a"); setLastModified(1_683_000_000_000L) }
+        backups(exclude = null).startBackup(BackupTrigger.MANUAL)
+        val entity = database.fileDao().byLocalPath(photo.absolutePath, TEST_CHAT)!!
+        assertEquals(false, entity.captureTimeKnown)
+        assertEquals(entity.addedAt, entity.createdAt)
+        assertEquals(photo.lastModified(), entity.modifiedAt)
+    }
 
     @Test
     fun `a different file at a backed up path keeps the old backup and gets a numbered name`() =

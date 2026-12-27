@@ -26,7 +26,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
 import com.drdisagree.teledrive.presentation.platform.LocalHiddenFilesGate
+import kotlinx.coroutines.delay
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.collection_hidden_title
 import com.drdisagree.teledrive.resources.common_back
@@ -39,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun HiddenFilesGate(
     onBack: () -> Unit,
     lockEnabled: Boolean = true,
+    timeoutMinutes: Int = HiddenFilesLockTimeout.DEFAULT_MINUTES,
     authorization: HiddenFilesAuthorization = remember { HiddenFilesAuthorization() },
     content: @Composable () -> Unit
 ) {
@@ -49,8 +52,25 @@ internal fun HiddenFilesGate(
     }
 
     if (authorization.unlocked && authorization.foreground) {
-        content()
-        return
+        // All descendants share the original grant time. A route change only
+        // reschedules the remaining interval; it does not extend the unlock.
+        val remaining = authorization.remainingMillis(timeoutMinutes)
+        LaunchedEffect(authorization, authorization.attempt, timeoutMinutes) {
+            while (authorization.unlocked && authorization.foreground) {
+                val wait = authorization.remainingMillis(timeoutMinutes)
+                if (wait <= 0L) {
+                    authorization.expireIfDue(timeoutMinutes)
+                    break
+                }
+                delay(wait)
+            }
+        }
+        // Never compose private content after the deadline, even if navigation
+        // caused the previous timer to be cancelled before it could run.
+        if (remaining > 0L) {
+            content()
+            return
+        }
     }
 
     val title = stringResource(Res.string.collection_hidden_title)
@@ -89,7 +109,9 @@ internal fun HiddenFilesGate(
  * Volatile, per-navigation-subtree authorization. A callback from an old or
  * dismissed prompt cannot authorize a new session, and child routes share it.
  */
-internal class HiddenFilesAuthorization {
+internal class HiddenFilesAuthorization(
+    private val nowMillis: () -> Long = { System.nanoTime() / 1_000_000L }
+) {
     var unlocked by mutableStateOf(false)
         private set
     var foreground by mutableStateOf(true)
@@ -102,6 +124,7 @@ internal class HiddenFilesAuthorization {
         private set
 
     private var generation = 0L
+    private var grantedAtMillis: Long? = null
     private var confirmedWhileStopped = false
     private var invalidated = false
 
@@ -115,6 +138,7 @@ internal class HiddenFilesAuthorization {
     fun confirm(token: Long) {
         if (invalidated || token != generation || !pending) return
         pending = false
+        grantedAtMillis = nowMillis()
         if (foreground) unlocked = true else confirmedWhileStopped = true
     }
 
@@ -139,19 +163,37 @@ internal class HiddenFilesAuthorization {
         }
     }
 
+    fun remainingMillis(minutes: Int): Long {
+        val grantedAt = grantedAtMillis ?: return 0L
+        val duration = HiddenFilesLockTimeout.validated(minutes) * 60_000L
+        return (duration - (nowMillis() - grantedAt).coerceAtLeast(0L)).coerceAtLeast(0L)
+    }
+
+    fun expireIfDue(minutes: Int): Boolean {
+        if (!unlocked || remainingMillis(minutes) > 0L) return false
+        relock()
+        return true
+    }
+
+    private fun relock() {
+        unlocked = false
+        grantedAtMillis = null
+        pending = false
+        confirmedWhileStopped = false
+        message = null
+        generation++
+        attempt++
+    }
+
     fun onStopped() {
         if (invalidated) return
         foreground = false
-        if (unlocked) {
-            unlocked = false
-            message = null
-            generation++
-            attempt++
-        }
+        if (unlocked) relock()
     }
 
     fun invalidate() {
         invalidated = true
+        grantedAtMillis = null
         generation++
         unlocked = false
         pending = false

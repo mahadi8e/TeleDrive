@@ -62,7 +62,10 @@ data class FileEntity(
     val modifiedAt: Long,
     val addedAt: Long,
     val manifestExtra: String? = null,
-    val remoteBase: String? = null
+    val remoteBase: String? = null,
+    // null means a legacy row whose capture-time provenance was not recorded.
+    val captureTimeKnown: Boolean? = null,
+    val uploadedAt: Long? = null
 ) {
     @ColumnInfo(defaultValue = "")
     var nameKey: String = NameSortKey.of(name)

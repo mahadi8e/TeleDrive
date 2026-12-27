@@ -26,8 +26,15 @@ data class DriveFile(
     val iconFileId: String? = null,
     val createdAt: Long,
     val modifiedAt: Long,
-    val addedAt: Long
+    val addedAt: Long,
+    val captureTimeKnown: Boolean? = null,
+    val uploadedAt: Long? = null
 ) {
+    val dateTakenOrUploaded: Long get() = if (
+        (category == FileCategory.IMAGE || category == FileCategory.VIDEO) &&
+        (captureTimeKnown ?: (createdAt != modifiedAt)) && createdAt > 0
+    ) createdAt else uploadedAt ?: addedAt
+
     val hasLocalCopy: Boolean get() = localPath != null
     val hasRemoteCopy: Boolean get() = messageId != null && chatId != null
     val isTrashed: Boolean get() = trashedAt != null

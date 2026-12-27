@@ -31,6 +31,7 @@ class CaptureTimeTest {
         assertNull(CaptureTime.fromExif("    ", null, dhaka))
         assertNull(CaptureTime.fromExif("0000:00:00 00:00:00", null, dhaka))
         assertNull(CaptureTime.fromExif("2023:05:12 10:15:30 junk", null, dhaka))
+        assertNull(CaptureTime.fromExif("2023:05:12 10:15:30", "+99:99", dhaka))
     }
 
     @Test

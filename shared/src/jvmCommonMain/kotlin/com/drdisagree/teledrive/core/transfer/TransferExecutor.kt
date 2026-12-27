@@ -236,6 +236,7 @@ class TransferExecutor(
             encrypted = encrypt,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
+            captureTimeKnown = entity.captureTimeKnown,
             width = entity.width,
             height = entity.height,
             durationMs = entity.durationMs
@@ -335,6 +336,7 @@ class TransferExecutor(
                             remoteFileId = document.remoteFileId,
                             remoteUniqueId = document.uniqueFileId,
                             state = BackupState.BACKED_UP,
+                            uploadedAt = (document.dateSeconds * 1000L).takeIf { it > 0 },
                             encrypted = encrypt
                         )
                         fileDao.setRemoteBase(entity.id, FileBase.of(manifest).toText())
@@ -503,6 +505,7 @@ class TransferExecutor(
                                 remoteFileId = first.remoteFileId,
                                 remoteUniqueId = first.remoteUniqueId,
                                 state = BackupState.BACKED_UP,
+                                uploadedAt = first.uploadedAt.takeIf { it > 0 },
                                 encrypted = encrypt
                             )
                             fileDao.setRemoteBase(entity.id, FileBase.of(manifest).toText())
