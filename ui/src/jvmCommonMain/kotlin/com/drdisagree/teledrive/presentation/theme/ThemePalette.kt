@@ -55,12 +55,46 @@ internal fun UserPreferences.withDisplayPalette(color: ThemeColor): UserPreferen
     val style = displayThemePalettes[color] ?: return this
     return copy(
         themeColor = color,
-        themeStyle = style,
+        // AMOLED is a rendering preset, not a global color-style choice.
+        // Preserve the previous accent style instead of persisting Monochrome.
+        themeStyle = if (color == ThemeColor.AMOLED_BLACK) themeStyle else style,
         theme = if (color == ThemeColor.AMOLED_BLACK) AppTheme.DARK else theme,
         // The sampled black palette already owns its exact dark surface colors.
         pureBlack = if (color == ThemeColor.AMOLED_BLACK) false else pureBlack
     )
 }
+
+/** The black preset is neutral only while it is being rendered. */
+internal fun ThemeStyle.forThemeColor(color: ThemeColor?): ThemeStyle =
+    if (color == ThemeColor.AMOLED_BLACK) ThemeStyle.MONOCHROME else this
+
+/** Match the swatch to the style that selecting that accent will actually use.
+ * Choosing a real color also recovers old installations whose AMOLED preset
+ * persisted Monochrome. Users may still choose Monochrome explicitly afterwards. */
+internal fun UserPreferences.accentPreviewStyle(color: ThemeColor): ThemeStyle = when {
+    color == ThemeColor.AMOLED_BLACK -> ThemeStyle.MONOCHROME
+    color == ThemeColor.AUTO -> ThemeStyle.VIBRANT
+    themeStyle == ThemeStyle.MONOCHROME ->
+        displayThemePalettes[color] ?: ThemeStyle.VIBRANT
+    else -> themeStyle
+}
+
+internal fun UserPreferences.withAccentColor(color: ThemeColor): UserPreferences =
+    when (color) {
+        ThemeColor.AMOLED_BLACK -> withDisplayPalette(color)
+        ThemeColor.AUTO -> copy(
+            themeColor = color,
+            themeStyle = if (themeStyle == ThemeStyle.MONOCHROME) ThemeStyle.VIBRANT else themeStyle
+        )
+        else -> copy(themeColor = color, themeStyle = accentPreviewStyle(color))
+    }
+
+internal fun UserPreferences.matchesDisplayPalette(color: ThemeColor): Boolean =
+    themeColor == color && if (color == ThemeColor.AMOLED_BLACK) {
+        theme == AppTheme.DARK && !pureBlack
+    } else {
+        themeStyle == displayThemePalettes[color]
+    }
 
 /** A true black background and neutral surfaces matching the supplied reference. */
 internal fun ColorScheme.withReferenceBlack(color: ThemeColor?, dark: Boolean): ColorScheme {

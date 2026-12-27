@@ -22,7 +22,7 @@ fun TeleDriveTheme(
         ?: rememberDynamicColorScheme(
             seedColor = (themeColor ?: ThemeColor.BLUE).seedColor,
             isDark = darkTheme,
-            style = themeStyle.paletteStyle
+            style = themeStyle.forThemeColor(themeColor).paletteStyle
         )
     val themedScheme = baseScheme.withReferenceBlack(themeColor, darkTheme)
     val colorScheme = if (darkTheme && pureBlack) themedScheme.toPureBlack() else themedScheme

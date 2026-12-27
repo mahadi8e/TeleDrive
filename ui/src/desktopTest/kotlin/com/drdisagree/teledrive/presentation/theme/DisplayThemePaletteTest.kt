@@ -22,10 +22,42 @@ class DisplayThemePaletteTest {
             val original = UserPreferences(theme = AppTheme.LIGHT, autoBackupEnabled = true)
             val selected = original.withDisplayPalette(color)
             assertEquals(color, ThemeColor.valueOf(selected.themeColor!!.name))
-            assertEquals(style, ThemeStyle.valueOf(selected.themeStyle.name))
+            assertEquals(if (color == ThemeColor.AMOLED_BLACK) original.themeStyle else style, ThemeStyle.valueOf(selected.themeStyle.name))
             assertTrue(selected.autoBackupEnabled)
             if (color != ThemeColor.AMOLED_BLACK) assertEquals(AppTheme.LIGHT, selected.theme)
         }
+    }
+
+    @Test
+    fun blackPresetPreservesAccentStyleAndAllColorChoicesRemainDistinct() {
+        val original = UserPreferences(themeColor = ThemeColor.GREEN, themeStyle = ThemeStyle.EXPRESSIVE)
+        val black = original.withDisplayPalette(ThemeColor.AMOLED_BLACK)
+        assertEquals(ThemeStyle.EXPRESSIVE, black.themeStyle)
+        assertEquals(ThemeStyle.MONOCHROME, black.themeStyle.forThemeColor(black.themeColor))
+        assertTrue(black.matchesDisplayPalette(ThemeColor.AMOLED_BLACK))
+        listOf(ThemeColor.BLUE, ThemeColor.TEAL, ThemeColor.GREEN, ThemeColor.YELLOW, ThemeColor.ORANGE)
+            .forEach { color ->
+                val next = black.withAccentColor(color)
+                assertEquals(color, next.themeColor)
+                assertEquals(ThemeStyle.EXPRESSIVE, next.themeStyle)
+                assertEquals(black.accentPreviewStyle(color), next.themeStyle)
+            }
+    }
+
+    @Test
+    fun existingMonochromePreferencesRecoverWhenARealColorIsSelected() {
+        for (legacyColor in listOf(ThemeColor.AMOLED_BLACK, ThemeColor.ORANGE, ThemeColor.ROSEWOOD)) {
+            val legacy = UserPreferences(themeColor = legacyColor, themeStyle = ThemeStyle.MONOCHROME)
+            val colors = ThemeColor.entries.filter { it != ThemeColor.AMOLED_BLACK && it != ThemeColor.AUTO }
+            colors.forEach { color ->
+                val preview = legacy.accentPreviewStyle(color)
+                assertTrue(preview != ThemeStyle.MONOCHROME)
+                assertEquals(preview, legacy.withAccentColor(color).themeStyle)
+            }
+        }
+        val manual = UserPreferences(themeColor = ThemeColor.ORANGE, themeStyle = ThemeStyle.MONOCHROME)
+        // Explicit monochrome rendering is still available, until a user picks a new color.
+        assertEquals(ThemeStyle.MONOCHROME, manual.themeStyle.forThemeColor(manual.themeColor))
     }
 
     @Test
