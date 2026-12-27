@@ -1,8 +1,8 @@
 {
-  "run": 52064833324,
-  "commit": "afcb31bce86031800127faa31caca394b9cda2fb",
-  "version": "1.8.6",
-  "code": 21,
-  "unsigned": "a61d600cbee3e8287b484efef7a552e47cbecbe7cef147b79e4bdc4ba35e3afd",
-  "signed": "e87eef41614623380178a378ccba9fe37a795fe53e9a3384227feeeb543e2c1b"
+  "run": 52071418227,
+  "commit": "4861324358f90366a164c993a2a4805cff201dd3",
+  "version": "1.8.7",
+  "code": 22,
+  "unsigned": "cc843492f57a6c4647f3ac8af81d27201a520c5537a0c9726e1d9437d36d8ad3",
+  "signed": "3415ebd0073aae40af925229fa95541e72bcd922c5ffe4722968cc0836d03309"
 }
