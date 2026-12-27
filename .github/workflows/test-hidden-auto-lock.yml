@@ -1,0 +1,36 @@
+name: TeleDrive Hidden Files auto-lock validation
+on:
+  push:
+    branches: [feature/hidden-files-auto-lock]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Test persisted timeout
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :shared:desktopTest --tests '*HiddenFilesTimeoutPreferencesTest'
+      - name: Test hidden session timeout and settings
+        run: |
+          xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest'
+      - name: Compile Android preview and verify default-device-lock compatibility
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:testDebugUnitTest --tests '*HiddenFilesDeviceLockTest' :android:assemblePreview -PsplitAbis=false

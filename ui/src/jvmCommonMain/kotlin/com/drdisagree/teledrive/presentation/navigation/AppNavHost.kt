@@ -369,6 +369,7 @@ private fun GuardHiddenDestination(
         HiddenFilesGate(
             onBack = onBack,
             lockEnabled = prefs.hiddenFilesLockEnabled,
+            timeoutMinutes = prefs.hiddenFilesLockTimeoutMinutes,
             authorization = authorization,
             content = content
         )
