@@ -22,6 +22,7 @@ data class UserPreferences(
 
     val appLockEnabled: Boolean = false,
     val hiddenFilesLockEnabled: Boolean = true,
+    val hiddenFilesLockTimeoutMinutes: Int = HiddenFilesLockTimeout.DEFAULT_MINUTES,
     val blockScreenCapture: Boolean = false,
     val autoLockTimeoutMinutes: Int = 5,
     val encryptFiles: Boolean = false,

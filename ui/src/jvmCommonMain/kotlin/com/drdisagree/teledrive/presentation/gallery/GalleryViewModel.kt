@@ -265,7 +265,7 @@ class GalleryViewModel(
     }
 
     private fun timestampFor(file: DriveFile, sortField: FileSortField): Long =
-        if (sortField == FileSortField.DATE_ADDED) file.addedAt else file.createdAt
+        if (sortField == FileSortField.DATE_ADDED) file.addedAt else file.dateTakenOrUploaded
 
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()

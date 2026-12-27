@@ -9,6 +9,7 @@ import com.drdisagree.teledrive.core.telegram.TelegramCredentials
 import com.drdisagree.teledrive.data.local.preferences.PreferenceKeys
 import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.FileSortField
+import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
 import com.drdisagree.teledrive.domain.model.ThemeColor
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
@@ -100,6 +101,7 @@ class SettingsRepositoryImpl(
                 ?: defaults.blockScreenCapture,
             appLockEnabled = this[PreferenceKeys.APP_LOCK_ENABLED] ?: defaults.appLockEnabled,
             hiddenFilesLockEnabled = this[PreferenceKeys.HIDDEN_FILES_LOCK_ENABLED] ?: defaults.hiddenFilesLockEnabled,
+            hiddenFilesLockTimeoutMinutes = HiddenFilesLockTimeout.validated(this[PreferenceKeys.HIDDEN_FILES_LOCK_TIMEOUT_MINUTES]),
             autoLockTimeoutMinutes = this[PreferenceKeys.AUTO_LOCK_TIMEOUT_MINUTES]
                 ?: defaults.autoLockTimeoutMinutes,
             encryptFiles = this[PreferenceKeys.ENCRYPT_FILES] ?: defaults.encryptFiles,
@@ -227,6 +229,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.BLOCK_SCREEN_CAPTURE] = prefs.blockScreenCapture
         this[PreferenceKeys.APP_LOCK_ENABLED] = prefs.appLockEnabled
         this[PreferenceKeys.HIDDEN_FILES_LOCK_ENABLED] = prefs.hiddenFilesLockEnabled
+        this[PreferenceKeys.HIDDEN_FILES_LOCK_TIMEOUT_MINUTES] = HiddenFilesLockTimeout.validated(prefs.hiddenFilesLockTimeoutMinutes)
         this[PreferenceKeys.AUTO_LOCK_TIMEOUT_MINUTES] = prefs.autoLockTimeoutMinutes
         this[PreferenceKeys.ENCRYPT_FILES] = prefs.encryptFiles
         this[PreferenceKeys.DELETE_AFTER_UPLOAD] = prefs.deleteAfterUpload

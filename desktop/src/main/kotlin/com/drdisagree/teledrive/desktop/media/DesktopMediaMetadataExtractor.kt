@@ -4,12 +4,11 @@ import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.media.CaptureTime
 import com.drdisagree.teledrive.core.media.MediaInfo
 import com.drdisagree.teledrive.core.media.MediaMetadataExtractor
+import com.drdisagree.teledrive.core.media.VideoCaptureTime
 import com.drew.imaging.ImageMetadataReader
 import com.drew.metadata.Metadata
 import com.drew.metadata.exif.ExifDirectoryBase
 import com.drew.metadata.exif.ExifSubIFDDirectory
-import com.drew.metadata.mov.QuickTimeDirectory
-import com.drew.metadata.mp4.Mp4Directory
 import java.io.File
 import javax.imageio.ImageIO
 
@@ -17,7 +16,7 @@ class DesktopMediaMetadataExtractor : MediaMetadataExtractor {
 
     override fun extract(file: File, mimeType: String): MediaInfo = when {
         MimeTypes.isImage(mimeType) -> imageSize(file).copy(capturedAt = capturedAt(file))
-        MimeTypes.isVideo(mimeType) -> MediaInfo(null, null, null, capturedAt(file))
+        MimeTypes.isVideo(mimeType) -> MediaInfo(null, null, null, VideoCaptureTime.read(file))
         else -> MediaInfo(null, null, null)
     }
 
@@ -37,7 +36,7 @@ class DesktopMediaMetadataExtractor : MediaMetadataExtractor {
 
     private fun capturedAt(file: File): Long? = runCatching {
         val metadata = ImageMetadataReader.readMetadata(file)
-        exifCapturedAt(metadata) ?: containerCreatedAt(metadata)
+        exifCapturedAt(metadata)
     }.getOrNull()
 
     private fun exifCapturedAt(metadata: Metadata): Long? =
@@ -51,11 +50,4 @@ class DesktopMediaMetadataExtractor : MediaMetadataExtractor {
             )
         }
 
-    private fun containerCreatedAt(metadata: Metadata): Long? {
-        val mp4 = metadata.getFirstDirectoryOfType(Mp4Directory::class.java)
-            ?.getDate(Mp4Directory.TAG_CREATION_TIME)
-        val quickTime = metadata.getFirstDirectoryOfType(QuickTimeDirectory::class.java)
-            ?.getDate(QuickTimeDirectory.TAG_CREATION_TIME)
-        return CaptureTime.plausible((mp4 ?: quickTime)?.time)
-    }
 }

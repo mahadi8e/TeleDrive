@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.presentation.platform
 
 import com.drdisagree.teledrive.domain.model.UserPreferences
+import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,6 +13,18 @@ class HiddenFilesLockSettingTest {
         assertTrue(prefs.hiddenFilesLockEnabled)
         assertEquals(false, prefs.appLockEnabled)
         assertEquals(false, prefs.copy(hiddenFilesLockEnabled = false).appLockEnabled)
+    }
+
+    @Test
+    fun timeoutDefaultsToTenAndOnlyAllowsTenThroughSixty() {
+        assertEquals(10, UserPreferences().hiddenFilesLockTimeoutMinutes)
+        assertEquals(10..60, HiddenFilesLockTimeout.range)
+        HiddenFilesLockTimeout.range.forEach { assertEquals(it, HiddenFilesLockTimeout.validated(it)) }
+        listOf(null, -1, 0, 1, 61, Int.MAX_VALUE).forEach {
+            assertEquals(10, HiddenFilesLockTimeout.validated(it))
+        }
+        // Whole-app timeout is independent of the Hidden Files session.
+        assertEquals(5, UserPreferences(hiddenFilesLockTimeoutMinutes = 60).autoLockTimeoutMinutes)
     }
 
     @Test

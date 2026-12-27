@@ -594,6 +594,12 @@ class SyncRepositoryImpl(
 
             else -> manifest?.trashedAt ?: folderTrashedAt ?: existing?.trashedAt
         }
+        val keepLocalCapture = existing?.captureTimeKnown != null &&
+            manifest?.captureTimeKnown == null &&
+            (manifest?.contentHash == null || manifest.contentHash == existing.contentHash) &&
+            (existing.messageId == document.messageId || manifest?.contentHash != null)
+        val remoteCapture = manifest?.captureTimeKnown
+        val actualCapture = CaptureTime.plausible(manifest?.createdAt, now)
         val entity = FileEntity(
             id = manifest?.fileId ?: existing?.id ?: UUID.randomUUID().toString(),
             folderId = if (trashedAt != null) null else folderId,
@@ -627,13 +633,17 @@ class SyncRepositoryImpl(
                 existing?.preTrashFolderId
             },
             pendingPublish = existing?.pendingPublish == true || queueCaptionRepair,
-            createdAt = listOf(manifest?.createdAt, existing?.createdAt, sentAt)
-                .firstNotNullOfOrNull { CaptureTime.plausible(it, now) } ?: now,
+            createdAt = if (keepLocalCapture) requireNotNull(existing).createdAt else
+                listOf(manifest?.createdAt, existing?.createdAt, sentAt)
+                    .firstNotNullOfOrNull { CaptureTime.plausible(it, now) } ?: now,
             modifiedAt = maxOf(
                 local?.modifiedAt ?: Long.MIN_VALUE,
                 manifest?.modifiedAt ?: existing?.modifiedAt ?: (document.dateSeconds * 1000L)
             ),
             addedAt = listOfNotNull(existing?.addedAt, sentAt).minOrNull() ?: now,
+            captureTimeKnown = if (keepLocalCapture) existing?.captureTimeKnown else
+                remoteCapture?.let { it && actualCapture != null },
+            uploadedAt = sentAt ?: existing?.uploadedAt,
             partCount = damagedSplitCount ?: manifest?.partCount ?: existing?.partCount ?: 0,
             iconFileId = manifest?.iconFileId ?: existing?.iconFileId,
             manifestExtra = if (manifest != null) {

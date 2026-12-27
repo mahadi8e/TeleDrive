@@ -1,0 +1,49 @@
+name: TeleDrive combined Date Taken and Hidden Files auto-lock validation
+on:
+  push:
+    branches: [feature/date-taken-hidden-auto-lock]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Date Taken, sync, migration, encryption and timeout persistence
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :shared:desktopTest \
+            --tests '*CaptureTimeTest' --tests '*GalleryQueryTest' --tests '*BackupScanTest' \
+            --tests '*RemoteChangesSyncTest' --tests '*DriveKeysTest' --tests '*ReleaseUpgradeMigrationTest' \
+            --tests '*HiddenFilesTimeoutPreferencesTest'
+      - name: Hidden Files authorization and per-minute slider UI
+        run: |
+          xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest' --tests '*HiddenFilesTimeoutSliderTest'
+      - name: Android device lock tests and optimized preview
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:testDebugUnitTest --tests '*HiddenFilesDeviceLockTest' :android:assemblePreview -PsplitAbis=false
+      - name: Verify checked-in migration schema
+        run: git diff --exit-code -- shared/schemas/com.drdisagree.teledrive.data.local.database.TeleDriveDatabase/31.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: combined-validation-test-results
+          path: |
+            shared/build/test-results/desktopTest/*.xml
+            ui/build/test-results/desktopTest/*.xml
+            android/build/test-results/testDebugUnitTest/**/*.xml
+          if-no-files-found: error

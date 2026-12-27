@@ -85,6 +85,15 @@ class DriveKeysTest {
     }
 
     @Test
+    fun `capture provenance stays inside existing encrypted captions`() = runBlocking {
+        val tagged = manifest.copy(createdAt = 1_680_000_000_000L, captureTimeKnown = true)
+        val sealed = codec.encode(tagged, encrypt = true, chatId = SHARED)
+        assertTrue(sealed.startsWith("tde1:"))
+        assertFalse(sealed.contains("1680000000000"))
+        assertEquals(tagged, codec.decode(sealed, SHARED))
+    }
+
+    @Test
     fun `captions say which key sealed them`() = runBlocking {
         keys.markOwnKey(OWN)
         keys.createOwnKey(OWN)

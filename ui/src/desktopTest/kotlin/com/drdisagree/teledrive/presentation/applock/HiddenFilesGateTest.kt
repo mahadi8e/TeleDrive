@@ -168,4 +168,99 @@ class HiddenFilesGateTest {
         authorization.onStarted()
         assertTrue(authorization.unlocked)
     }
+    @Test
+    fun expiryUsesOriginalAuthenticationTimeAndRejectsStaleCallbacks() {
+        var now = 1000L
+        val authorization = HiddenFilesAuthorization { now }
+        val first = requireNotNull(authorization.beginAuthentication())
+        authorization.confirm(first)
+        now += 9 * 60_000 + 59_999
+        assertEquals(1L, authorization.remainingMillis(10))
+        assertFalse(authorization.expireIfDue(10))
+        now += 1
+        assertTrue(authorization.expireIfDue(10))
+        assertFalse(authorization.unlocked)
+        assertFalse(authorization.expireIfDue(10))
+        authorization.confirm(first)
+        assertFalse(authorization.unlocked)
+        val fresh = requireNotNull(authorization.beginAuthentication())
+        authorization.confirm(fresh)
+        assertEquals(60 * 60_000L, authorization.remainingMillis(60))
+        now += 60 * 60_000L
+        assertTrue(authorization.expireIfDue(60))
+        assertFalse(authorization.unlocked)
+    }
+
+    @Test
+    fun deadlineHidesContentAndRepromptsWithoutLeavingTheScreen() {
+        var elapsedOffset = 0L
+        val authorization = HiddenFilesAuthorization { rule.mainClock.currentTime + elapsedOffset }
+        var prompts = 0
+        lateinit var confirm: () -> Unit
+        val gate = DeviceOwnerGate { _, _, _, onConfirmed ->
+            prompts++
+            confirm = onConfirmed
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalHiddenFilesGate provides gate) {
+                HiddenFilesGate(onBack = {}, authorization = authorization, timeoutMinutes = 10) {
+                    Text("timed private preview")
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.runOnIdle {
+                confirm()
+                // Jump only the injected monotonic clock, then let the real gate
+                // timer run the final two seconds without requiring navigation.
+                elapsedOffset = 10 * 60_000L - 2_000L
+            }
+            repeat(3) { rule.mainClock.advanceTimeByFrame() }
+            rule.onNodeWithText("timed private preview").assertExists()
+            rule.mainClock.advanceTimeBy(1_000L)
+            rule.onNodeWithText("timed private preview").assertExists()
+            rule.mainClock.advanceTimeBy(1_100L)
+            repeat(3) { rule.mainClock.advanceTimeByFrame() }
+            rule.onNodeWithText("timed private preview").assertDoesNotExist()
+            rule.runOnIdle { assertEquals(2, prompts) }
+            rule.runOnIdle { confirm() }
+            repeat(3) { rule.mainClock.advanceTimeByFrame() }
+            rule.onNodeWithText("timed private preview").assertExists()
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
+    fun childNavigationAfterDeadlineDoesNotShowPrivateContentEvenBeforeTimerRuns() {
+        var now = 0L
+        val screen = mutableIntStateOf(0)
+        val authorization = HiddenFilesAuthorization { now }
+        var prompts = 0
+        lateinit var confirm: () -> Unit
+        val gate = DeviceOwnerGate { _, _, _, onConfirmed ->
+            prompts++
+            confirm = onConfirmed
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalHiddenFilesGate provides gate) {
+                key(screen.intValue) {
+                    HiddenFilesGate(onBack = {}, authorization = authorization) {
+                        Text("timed child ${screen.intValue}")
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { confirm() }
+        rule.onNodeWithText("timed child 0").assertExists()
+        rule.runOnIdle { now = 9 * 60_000L; screen.intValue = 1 }
+        rule.onNodeWithText("timed child 1").assertExists()
+        rule.runOnIdle { now += 60_000L; screen.intValue = 2 }
+        rule.waitForIdle()
+        rule.onNodeWithText("timed child 2").assertDoesNotExist()
+        rule.runOnIdle { assertEquals(2, prompts) }
+    }
 }
