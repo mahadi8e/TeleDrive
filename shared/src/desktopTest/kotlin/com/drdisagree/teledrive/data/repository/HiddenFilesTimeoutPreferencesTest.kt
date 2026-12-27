@@ -29,7 +29,10 @@ class HiddenFilesTimeoutPreferencesTest {
         val store = MemoryStore()
         val repository = SettingsRepositoryImpl(store, cipher)
         assertEquals(10, repository.preferences.first().hiddenFilesLockTimeoutMinutes)
-        repository.update { it.copy(hiddenFilesLockTimeoutMinutes = 60, autoLockTimeoutMinutes = 5) }
+        for (minutes in listOf(11, 12, 37, 60)) {
+            repository.update { it.copy(hiddenFilesLockTimeoutMinutes = minutes, autoLockTimeoutMinutes = 5) }
+            assertEquals(minutes, SettingsRepositoryImpl(store, cipher).preferences.first().hiddenFilesLockTimeoutMinutes)
+        }
         assertEquals(60, SettingsRepositoryImpl(store, cipher).preferences.first().hiddenFilesLockTimeoutMinutes)
         assertEquals(5, repository.preferences.first().autoLockTimeoutMinutes)
         repository.update { it.copy(hiddenFilesLockTimeoutMinutes = 0) }

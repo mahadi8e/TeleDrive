@@ -28,7 +28,7 @@ jobs:
         run: |
           xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest'
+            :ui:desktopTest --tests '*HiddenFilesGateTest' --tests '*HiddenFilesLockSettingTest' --tests '*HiddenFilesTimeoutSliderTest'
       - name: Compile Android preview and verify default-device-lock compatibility
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \

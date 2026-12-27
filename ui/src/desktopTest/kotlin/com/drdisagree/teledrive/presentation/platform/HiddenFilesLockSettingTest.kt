@@ -18,8 +18,8 @@ class HiddenFilesLockSettingTest {
     @Test
     fun timeoutDefaultsToTenAndOnlyAllowsTenThroughSixty() {
         assertEquals(10, UserPreferences().hiddenFilesLockTimeoutMinutes)
-        assertEquals(listOf(10, 20, 30, 40, 50, 60), HiddenFilesLockTimeout.options)
-        HiddenFilesLockTimeout.options.forEach { assertEquals(it, HiddenFilesLockTimeout.validated(it)) }
+        assertEquals(10..60, HiddenFilesLockTimeout.range)
+        HiddenFilesLockTimeout.range.forEach { assertEquals(it, HiddenFilesLockTimeout.validated(it)) }
         listOf(null, -1, 0, 1, 61, Int.MAX_VALUE).forEach {
             assertEquals(10, HiddenFilesLockTimeout.validated(it))
         }

@@ -30,6 +30,7 @@ import com.drdisagree.teledrive.presentation.components.ChoiceDialog
 import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
 import com.drdisagree.teledrive.resources.settings_hidden_files_auto_lock
 import com.drdisagree.teledrive.resources.settings_hidden_files_auto_lock_minutes
+import com.drdisagree.teledrive.presentation.settings.SettingsSliderRow
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.LocalHiddenFilesGate
 import com.drdisagree.teledrive.presentation.platform.requestHiddenFilesLockChange
@@ -87,7 +88,6 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
     val lockPromptTitle = stringResource(Res.string.settings_turn_off_app_lock)
     val lockPromptSubtitle = stringResource(Res.string.settings_confirm_removing_lock)
     var showLockTimeoutDialog by remember { mutableStateOf(false) }
-    var showHiddenLockTimeoutDialog by remember { mutableStateOf(false) }
     var showKeyBackupDialog by remember { mutableStateOf(false) }
     var showKeyRestoreDialog by remember { mutableStateOf(false) }
     val keyHint by viewModel.keyHint.collectAsStateWithLifecycle()
@@ -184,21 +184,6 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
         )
     }
 
-    if (showHiddenLockTimeoutDialog && prefs.hiddenFilesLockEnabled) {
-        ChoiceDialog(
-            title = stringResource(Res.string.settings_hidden_files_auto_lock),
-            options = HiddenFilesLockTimeout.options.map { minutes ->
-                minutes to stringResource(Res.string.settings_hidden_files_auto_lock_minutes, minutes)
-            },
-            selected = HiddenFilesLockTimeout.validated(prefs.hiddenFilesLockTimeoutMinutes),
-            onSelect = { minutes ->
-                showHiddenLockTimeoutDialog = false
-                viewModel.update { it.copy(hiddenFilesLockTimeoutMinutes = minutes) }
-            },
-            onDismiss = { showHiddenLockTimeoutDialog = false }
-        )
-    }
-
     val capabilities = LocalPlatformCapabilities.current
     SettingsGroup(stringResource(Res.string.settings_group_privacy)) {
         add(visible = capabilities.supportsAppLock) {
@@ -246,14 +231,9 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
             )
         }
         add(visible = hiddenFilesGate != null && prefs.hiddenFilesLockEnabled) {
-            SettingsClickRow(
-                icon = Icons.Filled.LockClock,
-                title = stringResource(Res.string.settings_hidden_files_auto_lock),
-                subtitle = stringResource(
-                    Res.string.settings_hidden_files_auto_lock_minutes,
-                    HiddenFilesLockTimeout.validated(prefs.hiddenFilesLockTimeoutMinutes)
-                ),
-                onClick = { showHiddenLockTimeoutDialog = true }
+            HiddenFilesTimeoutSlider(
+                minutes = prefs.hiddenFilesLockTimeoutMinutes,
+                onChange = { minutes -> viewModel.update { it.copy(hiddenFilesLockTimeoutMinutes = minutes) } }
             )
         }
         add(visible = capabilities.supportsAppLock && prefs.appLockEnabled) {
@@ -380,6 +360,19 @@ internal fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewMode
             )
         }
     }
+}
+
+@Composable
+internal fun HiddenFilesTimeoutSlider(minutes: Int, onChange: (Int) -> Unit) {
+    SettingsSliderRow(
+        icon = Icons.Filled.LockClock,
+        title = stringResource(Res.string.settings_hidden_files_auto_lock),
+        value = HiddenFilesLockTimeout.validated(minutes),
+        range = HiddenFilesLockTimeout.range,
+        onChange = onChange,
+        valueLabel = { stringResource(Res.string.settings_hidden_files_auto_lock_minutes, it) },
+        showRangeLabels = true
+    )
 }
 
 private val lockTimeoutOptions = listOf(0, 1, 5, 10, 15, 30)
