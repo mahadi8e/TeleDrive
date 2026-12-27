@@ -1,0 +1,36 @@
+name: TeleDrive AMOLED palette regression
+on:
+  push:
+    branches: [fix/amoled-color-style]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Verify black palette, color switching and real swatches
+        run: |
+          xvfb-run -a ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :ui:desktopTest --tests '*DisplayThemePaletteTest' --tests '*AmoledColorPickerTest'
+      - name: Compile optimized Android preview
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:assemblePreview -PsplitAbis=false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: amoled-palette-regression-tests
+          path: ui/build/test-results/desktopTest/*.xml
+          if-no-files-found: error

@@ -47,6 +47,9 @@ import com.drdisagree.teledrive.presentation.settings.SettingsUiState
 import com.drdisagree.teledrive.presentation.settings.SettingsViewModel
 import com.drdisagree.teledrive.presentation.settings.ThemeColorPicker
 import com.drdisagree.teledrive.presentation.theme.displayThemePalettes
+import com.drdisagree.teledrive.presentation.theme.accentPreviewStyle
+import com.drdisagree.teledrive.presentation.theme.withAccentColor
+import com.drdisagree.teledrive.presentation.theme.matchesDisplayPalette
 import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
 import com.drdisagree.teledrive.presentation.theme.withDisplayPalette
 import com.drdisagree.teledrive.resources.Res
@@ -199,25 +202,21 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
                 colors = themeColors,
                 labels = colorLabels,
                 selected = themeColor,
-                style = if (themeColor == ThemeColor.AUTO) ThemeStyle.VIBRANT else prefs.themeStyle,
-                onSelect = { choice ->
-                    viewModel.update {
-                        if (choice == ThemeColor.AMOLED_BLACK) it.withDisplayPalette(choice)
-                        else it.copy(themeColor = choice)
-                    }
-                }
+                style = prefs.themeStyle,
+                styleForColor = { choice -> prefs.accentPreviewStyle(choice) },
+                onSelect = { choice -> viewModel.update { it.withAccentColor(choice) } }
             )
         }
         add {
             SettingsClickRow(
                 icon = Icons.Filled.Palette,
                 title = stringResource(Res.string.settings_color_style),
-                subtitle = if (themeColor == ThemeColor.AUTO) {
-                    stringResource(Res.string.settings_color_style_system)
-                } else {
-                    styleLabels.first { it.first == prefs.themeStyle }.second
+                subtitle = when (themeColor) {
+                    ThemeColor.AUTO -> stringResource(Res.string.settings_color_style_system)
+                    ThemeColor.AMOLED_BLACK -> stringResource(Res.string.palette_amoled_black)
+                    else -> styleLabels.first { it.first == prefs.themeStyle }.second
                 },
-                enabled = themeColor != ThemeColor.AUTO,
+                enabled = themeColor != ThemeColor.AUTO && themeColor != ThemeColor.AMOLED_BLACK,
                 onClick = { showStyleDialog = true }
             )
         }
@@ -238,10 +237,7 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
                     previewDark = previewDark,
                     surfacePreview = true,
                     styleForColor = { displayThemePalettes.getValue(it) },
-                    matchesSelection = { choice ->
-                        choice == themeColor && prefs.themeStyle == displayThemePalettes[choice] &&
-                            (choice != ThemeColor.AMOLED_BLACK || (prefs.theme == AppTheme.DARK && !prefs.pureBlack))
-                    },
+                    matchesSelection = { choice -> prefs.matchesDisplayPalette(choice) },
                     onSelect = { choice -> viewModel.update { it.withDisplayPalette(choice) } }
                 )
             }

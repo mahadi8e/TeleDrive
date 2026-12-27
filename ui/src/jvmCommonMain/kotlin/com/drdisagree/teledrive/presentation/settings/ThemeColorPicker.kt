@@ -19,6 +19,7 @@ import com.drdisagree.teledrive.presentation.components.horizontalFadingEdges
 import com.drdisagree.teledrive.presentation.components.wheelToHorizontalScroll
 import com.drdisagree.teledrive.presentation.settings.components.ThemeColorTile
 import com.drdisagree.teledrive.presentation.theme.paletteStyle
+import com.drdisagree.teledrive.presentation.theme.forThemeColor
 import com.drdisagree.teledrive.presentation.theme.platformColorScheme
 import com.drdisagree.teledrive.presentation.theme.seedColor
 import com.drdisagree.teledrive.presentation.theme.withReferenceBlack
@@ -70,7 +71,7 @@ private fun previewScheme(color: ThemeColor, style: ThemeStyle, dark: Boolean): 
         ?: rememberDynamicColorScheme(
             seedColor = color.seedColor,
             isDark = isDark,
-            style = style.paletteStyle
+            style = style.forThemeColor(color).paletteStyle
         )
     return scheme.withReferenceBlack(color, isDark)
 }
