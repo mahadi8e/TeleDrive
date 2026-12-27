@@ -106,7 +106,7 @@ internal fun SortMenu(
     }
 }
 
-internal val FILE_SORT_FIELDS = FileSortField.entries - FileSortField.DATE_TAKEN
+internal val FILE_SORT_FIELDS = FileSortField.entries
 
 private val LARGEST_FIRST = setOf(
     FileSortField.DATE_MODIFIED,

@@ -13,7 +13,7 @@ object CaptureTime {
 
     fun fromExif(value: String?, offset: String?, zone: TimeZone = TimeZone.getDefault()): Long? {
         val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val parsedZone = offset?.trim()?.let(::zoneOf) ?: zone
+        val parsedZone = if (offset.isNullOrBlank()) zone else zoneOf(offset.trim()) ?: return null
         return parse(text, "yyyy:MM:dd HH:mm:ss", parsedZone)
     }
 
@@ -42,6 +42,7 @@ object CaptureTime {
     private fun zoneOf(offset: String): TimeZone? {
         val match = offsetPattern.matchEntire(offset) ?: return null
         val (sign, hours, minutes) = match.destructured
+        if (hours.toInt() > 23 || minutes.toInt() > 59) return null
         return TimeZone.getTimeZone("GMT$sign$hours:$minutes")
     }
 }

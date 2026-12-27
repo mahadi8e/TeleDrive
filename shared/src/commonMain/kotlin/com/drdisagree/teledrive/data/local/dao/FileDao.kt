@@ -370,6 +370,7 @@ interface FileDao {
            remoteFileId = :remoteFileId, remoteUniqueId = :remoteUniqueId,
            iconFileId = COALESCE(:iconFileId, iconFileId),
            isEncrypted = :encrypted,
+           uploadedAt = COALESCE(:uploadedAt, uploadedAt),
            backupState = :state WHERE id = :id"""
     )
     suspend fun setRemoteMapping(
@@ -380,7 +381,8 @@ interface FileDao {
         remoteUniqueId: String?,
         state: BackupState,
         encrypted: Boolean,
-        iconFileId: String? = null
+        iconFileId: String? = null,
+        uploadedAt: Long? = null
     )
 
     @Query(
@@ -393,6 +395,10 @@ interface FileDao {
 
     @Query("UPDATE files SET remoteBase = :remoteBase WHERE id = :id")
     suspend fun setRemoteBase(id: String, remoteBase: String?)
+
+    @Query("""UPDATE files SET captureTimeKnown = :known, createdAt = COALESCE(:takenAt, createdAt)
+        WHERE id = :id AND localPath = :path AND sizeBytes = :size AND captureTimeKnown IS NULL""")
+    suspend fun recordLegacyCaptureTime(id: String, path: String, size: Long, known: Boolean, takenAt: Long?)
 
     @Query("UPDATE files SET localPath = :localPath WHERE id = :id")
     suspend fun setLocalPath(id: String, localPath: String?)

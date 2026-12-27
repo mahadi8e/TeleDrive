@@ -7,6 +7,13 @@ import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.data.local.NameSortKey
 import com.drdisagree.teledrive.domain.model.FileCategory
 
+val MIGRATION_30_31 = object : Migration(30, 31) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE files ADD COLUMN captureTimeKnown INTEGER")
+        connection.execSQL("ALTER TABLE files ADD COLUMN uploadedAt INTEGER")
+    }
+}
+
 val MIGRATION_29_30 = object : Migration(29, 30) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL(

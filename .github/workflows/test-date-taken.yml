@@ -1,0 +1,40 @@
+name: TeleDrive date taken validation
+on:
+  push:
+    branches: [feature/date-taken-upload-fallback]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Verify metadata, mixed sorting, sync, encryption and database migrations
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :shared:desktopTest \
+            --tests '*CaptureTimeTest' --tests '*GalleryQueryTest' --tests '*BackupScanTest' \
+            --tests '*RemoteChangesSyncTest' --tests '*DriveKeysTest' --tests '*ReleaseUpgradeMigrationTest'
+      - name: Compile optimized Android preview
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:assemblePreview -PsplitAbis=false
+      - uses: actions/upload-artifact@v7
+        with:
+          name: date-taken-schema-and-test-results
+          path: |
+            shared/schemas/**/31.json
+            shared/build/test-results/desktopTest/*.xml
+          if-no-files-found: error

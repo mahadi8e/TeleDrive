@@ -117,7 +117,13 @@ object FileQueryBuilder {
     }
 
     private fun dateColumn(spec: FileQuerySpec): String =
-        if (spec.sortField == FileSortField.DATE_ADDED) "addedAt" else "createdAt"
+        if (spec.sortField == FileSortField.DATE_ADDED) "addedAt" else DATE_TAKEN_COLUMN
+
+    // Keep all list, album and day-header queries on exactly the same mixed date key.
+    private const val DATE_TAKEN_COLUMN = "(CASE WHEN category IN ('IMAGE', 'VIDEO') " +
+            "AND createdAt > 0 AND (captureTimeKnown = 1 OR " +
+            "(captureTimeKnown IS NULL AND createdAt != modifiedAt)) " +
+            "THEN createdAt ELSE COALESCE(uploadedAt, addedAt) END)"
 
     private fun galleryBase(spec: FileQuerySpec, filters: QueryFilters): String {
         val column = dateColumn(spec)
@@ -148,7 +154,7 @@ object FileQueryBuilder {
             FileSortField.NAME -> "nameKey"
             FileSortField.SIZE -> "sizeBytes"
             FileSortField.DATE_MODIFIED -> "modifiedAt"
-            FileSortField.DATE_TAKEN -> "createdAt"
+            FileSortField.DATE_TAKEN -> DATE_TAKEN_COLUMN
             FileSortField.DATE_ADDED -> "addedAt"
             FileSortField.TYPE -> "mimeType"
             FileSortField.BACKUP_STATUS -> "backupState"

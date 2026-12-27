@@ -51,6 +51,7 @@ class FileManifestPublisher(
             encrypted = entity.isEncrypted,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
+            captureTimeKnown = entity.captureTimeKnown,
             width = entity.width,
             height = entity.height,
             durationMs = entity.durationMs,

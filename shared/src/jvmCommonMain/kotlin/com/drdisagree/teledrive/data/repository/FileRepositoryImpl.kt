@@ -18,7 +18,6 @@ import com.drdisagree.teledrive.core.files.LocalCopyDeleter
 import com.drdisagree.teledrive.core.files.Markdown
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.files.NoteStore
-import com.drdisagree.teledrive.core.media.CaptureTime
 import com.drdisagree.teledrive.core.media.MediaMetadataExtractor
 import com.drdisagree.teledrive.core.publish.PublishScheduler
 import com.drdisagree.teledrive.core.telegram.TelegramClient
@@ -55,6 +54,8 @@ import java.net.URI
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -408,6 +409,8 @@ class FileRepositoryImpl(
                 trashedAt = null,
                 preTrashFolderId = null,
                 addedAt = now,
+                uploadedAt = null,
+                captureTimeKnown = source.captureTimeKnown ?: (source.createdAt != source.modifiedAt),
                 modifiedAt = now
             )
 
@@ -465,6 +468,7 @@ class FileRepositoryImpl(
             encrypted = copy.isEncrypted,
             createdAt = copy.createdAt,
             modifiedAt = copy.modifiedAt,
+            captureTimeKnown = copy.captureTimeKnown,
             width = copy.width,
             height = copy.height,
             durationMs = copy.durationMs
@@ -482,6 +486,7 @@ class FileRepositoryImpl(
                 messageId = document.messageId,
                 remoteFileId = document.remoteFileId,
                 remoteUniqueId = document.uniqueFileId,
+                uploadedAt = (document.dateSeconds * 1000L).takeIf { it > 0 },
                 backupState = BackupState.BACKED_UP
             )
         )
@@ -635,7 +640,8 @@ class FileRepositoryImpl(
             remoteFileId = null,
             remoteUniqueId = null,
             backupState = BackupState.NONE,
-            createdAt = capturedAt ?: CaptureTime.plausible(source.lastModified()) ?: now,
+            createdAt = capturedAt ?: now,
+            captureTimeKnown = capturedAt != null,
             modifiedAt = source.lastModified().takeIf { it > 0 } ?: now,
             addedAt = now
         )
@@ -657,9 +663,22 @@ class FileRepositoryImpl(
         ids.chunked(SQL_BATCH).flatMap { fileDao.byIds(it) }
 
     override suspend fun reconcileLocalCopies(ids: List<String>) {
-        rowsByIds(ids)
-            .filter { entity -> entity.localPath?.let { !File(it).exists() } == true }
-            .forEach { entity -> fileDao.setLocalPath(entity.id, null) }
+        withContext(Dispatchers.IO) {
+            rowsByIds(ids).forEach { entity ->
+                val source = entity.localPath?.let(::File) ?: return@forEach
+                if (!source.exists()) {
+                    fileDao.setLocalPath(entity.id, null)
+                } else if (entity.captureTimeKnown == null &&
+                    entity.category in listOf(FileCategory.IMAGE, FileCategory.VIDEO) &&
+                    source.isFile && source.length() == entity.sizeBytes
+                ) {
+                    val takenAt = mediaMetadataExtractor.extract(source, entity.mimeType).capturedAt
+                    fileDao.recordLegacyCaptureTime(
+                        entity.id, source.absolutePath, entity.sizeBytes, takenAt != null, takenAt
+                    )
+                }
+            }
+        }
     }
 
     override suspend fun saveNote(

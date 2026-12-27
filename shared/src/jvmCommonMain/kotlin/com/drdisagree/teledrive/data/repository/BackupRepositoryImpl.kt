@@ -11,7 +11,6 @@ import com.drdisagree.teledrive.core.files.DownloadWriter
 import com.drdisagree.teledrive.core.files.DriveFolderMapper
 import com.drdisagree.teledrive.core.files.Hashing
 import com.drdisagree.teledrive.core.files.MimeTypes
-import com.drdisagree.teledrive.core.media.CaptureTime
 import com.drdisagree.teledrive.core.media.MediaMetadataExtractor
 import com.drdisagree.teledrive.core.transfer.BackupSessionTracker
 import com.drdisagree.teledrive.data.local.dao.BackupDao
@@ -373,6 +372,8 @@ class BackupRepositoryImpl(
                 fileDao.upsert(
                     existing.copy(
                         sizeBytes = source.length(),
+                        createdAt = media.capturedAt ?: existing.addedAt,
+                        captureTimeKnown = media.capturedAt != null,
                         modifiedAt = source.lastModified()
                             .takeIf { it > 0 } ?: existing.modifiedAt,
                         contentHash = null,
@@ -407,7 +408,8 @@ class BackupRepositoryImpl(
             width = media.width,
             height = media.height,
             durationMs = media.durationMs,
-            createdAt = media.capturedAt ?: CaptureTime.plausible(source.lastModified()) ?: now,
+            createdAt = media.capturedAt ?: now,
+            captureTimeKnown = media.capturedAt != null,
             modifiedAt = source.lastModified().takeIf { it > 0 } ?: now,
             addedAt = now
         )

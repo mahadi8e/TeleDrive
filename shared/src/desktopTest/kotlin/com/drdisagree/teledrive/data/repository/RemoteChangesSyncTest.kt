@@ -63,6 +63,26 @@ class RemoteChangesSyncTest {
     }
 
     @Test
+    fun `capture provenance and upload time survive a remote sync`() = runBlocking {
+        val taken = 1_680_000_000_000L
+        val photo = manifest("f1", "a.jpg").copy(
+            mimeType = "image/jpeg", createdAt = taken, modifiedAt = taken, captureTimeKnown = true
+        )
+        val stripped = manifest("f2", "b.jpg").copy(
+            mimeType = "image/jpeg", createdAt = taken, modifiedAt = taken, captureTimeKnown = false
+        )
+        telegram.documents = listOf(
+            document(20, harness.caption(photo)).copy(dateSeconds = 1_700_000_000),
+            document(21, harness.caption(stripped)).copy(dateSeconds = 1_710_000_000)
+        )
+        harness.newSync().syncOnStart()
+        assertEquals(true, database.fileDao().byId("f1")!!.captureTimeKnown)
+        assertEquals(taken, database.fileDao().byId("f1")!!.createdAt)
+        assertEquals(false, database.fileDao().byId("f2")!!.captureTimeKnown)
+        assertEquals(1_710_000_000_000L, database.fileDao().byId("f2")!!.uploadedAt)
+    }
+
+    @Test
     fun `an impossible capture date falls back to the upload date`() = runBlocking {
         val future = manifest("f1", "a.jpg").copy(createdAt = 4_000_000_000_000)
         telegram.documents = listOf(document(20, harness.caption(future)).copy(dateSeconds = 1_700_000_000))

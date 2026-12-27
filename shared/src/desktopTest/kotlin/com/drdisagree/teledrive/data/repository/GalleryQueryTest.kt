@@ -170,6 +170,28 @@ class GalleryQueryTest {
         assertEquals(listOf(null, "b", "a"), order(FileSortField.DATE_TAKEN, SortDirection.DESCENDING))
     }
 
+    @Test
+    fun `mixed date taken ordering uses trusted capture time or actual upload`() = runBlocking {
+        val jpeg = photo("jpeg", at(2024, 1, 1, 9)).copy(
+            captureTimeKnown = true, uploadedAt = at(2026, 3, 1, 8)
+        )
+        val video = photo("video", at(2025, 1, 1, 9)).copy(
+            category = FileCategory.VIDEO, captureTimeKnown = true, uploadedAt = at(2026, 3, 1, 8)
+        )
+        val stripped = photo("stripped", at(2023, 1, 1, 9)).copy(
+            captureTimeKnown = false, uploadedAt = at(2026, 3, 2, 8)
+        )
+        val legacy = photo("legacy", at(2023, 1, 1, 10)).copy(
+            addedAt = at(2026, 3, 3, 8)
+        )
+        listOf(jpeg, video, stripped, legacy).forEach { files.upsert(it) }
+        val mixed = spec(SortDirection.ASCENDING).copy(categories = listOf(FileCategory.IMAGE, FileCategory.VIDEO))
+        assertEquals(listOf("jpeg", "video", "stripped", "legacy"), files.idList(FileQueryBuilder.buildIds(mixed)))
+        assertEquals(listOf("legacy", "stripped", "video", "jpeg"),
+            files.idList(FileQueryBuilder.buildIds(mixed.copy(sortDirection = SortDirection.DESCENDING))))
+        assertEquals(4, files.observeGalleryDays(FileQueryBuilder.buildGalleryDays(mixed)).first().sumOf { it.count })
+    }
+
     private fun spec(direction: SortDirection) = FileQuerySpec(
         categories = listOf(FileCategory.IMAGE),
         sortField = FileSortField.DATE_TAKEN,

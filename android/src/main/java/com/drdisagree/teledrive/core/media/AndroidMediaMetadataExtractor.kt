@@ -10,7 +10,7 @@ class AndroidMediaMetadataExtractor : MediaMetadataExtractor {
 
     override fun extract(file: File, mimeType: String): MediaInfo = when {
         MimeTypes.isImage(mimeType) -> imageInfo(file)
-        MimeTypes.isVideo(mimeType) || MimeTypes.isAudio(mimeType) -> videoInfo(file)
+        MimeTypes.isVideo(mimeType) || MimeTypes.isAudio(mimeType) -> videoInfo(file, MimeTypes.isVideo(mimeType))
         else -> MediaInfo(null, null, null)
     }
 
@@ -36,26 +36,27 @@ class AndroidMediaMetadataExtractor : MediaMetadataExtractor {
         )
     }.getOrNull()
 
-    private fun videoInfo(file: File): MediaInfo = runCatching {
-        val retriever = MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(file.absolutePath)
-            MediaInfo(
-                width = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
-                )?.toIntOrNull(),
-                height = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
-                )?.toIntOrNull(),
-                durationMs = retriever.extractMetadata(
-                    MediaMetadataRetriever.METADATA_KEY_DURATION
-                )?.toLongOrNull(),
-                capturedAt = CaptureTime.fromMediaDate(
-                    retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)
+    private fun videoInfo(file: File, video: Boolean): MediaInfo {
+        val capturedAt = if (video) VideoCaptureTime.read(file) else null
+        return runCatching {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(file.absolutePath)
+                MediaInfo(
+                    width = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
+                    )?.toIntOrNull(),
+                    height = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
+                    )?.toIntOrNull(),
+                    durationMs = retriever.extractMetadata(
+                        MediaMetadataRetriever.METADATA_KEY_DURATION
+                    )?.toLongOrNull(),
+                    capturedAt = capturedAt
                 )
-            )
-        } finally {
-            retriever.release()
-        }
-    }.getOrDefault(MediaInfo(null, null, null))
+            } finally {
+                retriever.release()
+            }
+        }.getOrDefault(MediaInfo(null, null, null, capturedAt))
+    }
 }
