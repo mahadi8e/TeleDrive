@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   release:
-    if: github.repository == 'mahadi8e/TeleDriveNew' && github.ref == 'refs/heads/main'
+    if: github.repository == 'mahadi8e/TeleDrive' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

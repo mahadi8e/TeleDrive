@@ -1,10 +1,10 @@
 blank_issues_enabled: false
 contact_links:
   - name: Android APK and installation guide
-    url: https://github.com/mahadi8e/TeleDriveNew#your-first-backup
+    url: https://github.com/mahadi8e/TeleDrive#your-first-backup
     about: Get the verified Android preview and follow the setup instructions.
   - name: Setup and privacy guide
-    url: https://github.com/mahadi8e/TeleDriveNew/blob/main/PRIVACY_FIXES.md
+    url: https://github.com/mahadi8e/TeleDrive/blob/main/PRIVACY_FIXES.md
     about: Learn how to sign in, choose a channel and make your first encrypted backup.
   - name: Telegram account or channel problems
     url: https://telegram.org/support

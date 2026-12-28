@@ -1,14 +1,14 @@
-# Developing TeleDriveNew
+# Developing TeleDrive
 
-[Overview](../README.md) · [Privacy](../PRIVACY_FIXES.md) · [CI build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51330717932)
+[Overview](../README.md) · [Privacy](../PRIVACY_FIXES.md) · [CI build](https://github.com/mahadi8e/TeleDrive/actions/runs/51330717932)
 
 ## Android
 
 Use JDK 25 for the Gradle daemon, JDK 21 for the project toolchain, and Android SDK platform 37.2. The repository includes the Gradle wrapper. Keep personal Telegram credentials out of source files and enter them in the app.
 
 ```sh
-git clone https://github.com/mahadi8e/TeleDriveNew.git
-cd TeleDriveNew
+git clone https://github.com/mahadi8e/TeleDrive.git
+cd TeleDrive
 ./gradlew :android:assembleReview -PsplitAbis=false
 ```
 
@@ -20,7 +20,7 @@ Production uses `com.mahadi8e.teledrive`. Keep the same package and signing key 
 
 1. Increase both `appVersion` and `appVersionCode` in [the version catalog](../gradle/libs.versions.toml). Push to main. The [Android build](../.github/workflows/android-apk.yml) runs on a catalog or workflow change and also supports manual runs on main.
 2. Check out the exact commit from the successful build in a clean worktree. Download the **TeleDrive-Android-unsigned** artifact and extract it outside the checkout. Verify `unsigned.apk` with the workflow log and the adjacent checksum. This artifact is for signing only.
-3. On a trusted Linux machine, use Android SDK Build Tools, Git, Bash, jq and sha256sum. Keep `apksigner` on PATH or set `APKSIGNER` to its absolute path. Run the [signing script](../scripts/sign-android-release.sh) from the checkout. It prompts for the keystore password and uses the alias `teledrivenew`.
+3. On a trusted Linux machine, use Android SDK Build Tools, Git, Bash, jq and sha256sum. Keep `apksigner` on PATH or set `APKSIGNER` to its absolute path. Run the [signing script](../scripts/sign-android-release.sh) from the checkout. It prompts for the keystore password and uses the existing signing-key alias `teledrivenew` (kept unchanged for release-signing compatibility).
 
 ```sh
 scripts/sign-android-release.sh "$BUILD_RUN_ID" "$INPUT_DIR/unsigned.apk" "$PRIVATE_KEYSTORE"
@@ -39,7 +39,7 @@ The release workflow runs the [decoder build](../.github/actions/build-ffmpeg-de
 ./gradlew :android:assembleRelease -PsplitAbis=false -PwithFfmpegDecoder
 ```
 
-[TeleDrive 1.8.3 source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.3) · [Signed APK and checksum](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.3)
+[TeleDrive 1.8.3 source](https://github.com/mahadi8e/TeleDrive/tree/v1.8.3) · [Signed APK and checksum](https://github.com/mahadi8e/TeleDrive/releases/tag/v1.8.3)
 
 ## Code map
 
@@ -102,6 +102,6 @@ support, since the bundled libraries set the minimum glibc. The upstream workflo
 
 ## Original project guides
 
-These translations describe the upstream project. Use [this repository’s releases](https://github.com/mahadi8e/TeleDriveNew/releases) for TeleDriveNew downloads.
+These translations describe the upstream project. Use [this repository’s releases](https://github.com/mahadi8e/TeleDrive/releases) for TeleDrive downloads.
 
 <p><a href="README.id.md">Bahasa Indonesia</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.it.md">Italiano</a> · <a href="README.pl.md">Polski</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.ar.md">العربية</a> · <a href="README.fa.md">فارسی</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ko.md">한국어</a></p>

@@ -1,6 +1,6 @@
 # TeleDrive 1.8.3 · Setup and privacy guide
 
-[Download](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk) · [Release](https://github.com/mahadi8e/TeleDriveNew/releases/tag/v1.8.3) · [Home](README.md)
+[Download](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk) · [Release](https://github.com/mahadi8e/TeleDrive/releases/tag/v1.8.3) · [Home](README.md)
 
 The 107.5 MB universal APK works on Android 8.0 or later. One download covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
 
@@ -51,6 +51,6 @@ The 1.8.2 upload changes passed 413 shared and database tests, 18 selected Andro
 
 ## Published build
 
-[Android 1.8.3](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51330717932) keeps package `com.mahadi8e.teledrive` and uses version code `18`. The [release checks](https://github.com/mahadi8e/TeleDriveNew/actions/runs/51339383053) verify the APK against a dedicated signing certificate. Keep the installer and checksum together when verifying a download.
+[Android 1.8.3](https://github.com/mahadi8e/TeleDrive/actions/runs/51330717932) keeps package `com.mahadi8e.teledrive` and uses version code `18`. The [release checks](https://github.com/mahadi8e/TeleDrive/actions/runs/51339383053) verify the APK against a dedicated signing certificate. Keep the installer and checksum together when verifying a download.
 
-[Source](https://github.com/mahadi8e/TeleDriveNew/tree/v1.8.3) · [SHA-256](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk.sha256) · [Build](docs/DEVELOPMENT.md)
+[Source](https://github.com/mahadi8e/TeleDrive/tree/v1.8.3) · [SHA-256](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk.sha256) · [Build](docs/DEVELOPMENT.md)

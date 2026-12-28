@@ -13,7 +13,7 @@ import java.net.URL
  */
 class UpdateChecker(
     private val currentVersion: String,
-    // Desktop keeps its own release feed. Android supplies the TeleDriveNew project.
+    // Desktop keeps its own release feed. Android supplies the TeleDrive project.
     project: String = "Mahmud0808/TeleDrive",
     val checkOnForeground: Boolean = false
 ) {

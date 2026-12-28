@@ -1,4 +1,4 @@
-[**Download the universal Android APK**](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.7/TeleDrive-1.8.7-universal.apk) · [Setup guide](https://github.com/mahadi8e/TeleDriveNew/blob/main/PRIVACY_FIXES.md) · [SHA-256](https://github.com/mahadi8e/TeleDriveNew/releases/download/v1.8.7/TeleDrive-1.8.7-universal.apk.sha256)
+[**Download the universal Android APK**](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.7/TeleDrive-1.8.7-universal.apk) · [Setup guide](https://github.com/mahadi8e/TeleDrive/blob/main/PRIVACY_FIXES.md) · [SHA-256](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.7/TeleDrive-1.8.7-universal.apk.sha256)
 
 One signed APK for Android 8.0 and later, including ARM64, ARMv7, x86 and x86_64.
 
@@ -22,4 +22,4 @@ The old 1.8.1 and 1.8.2 review APKs use different signatures. Save local files, 
 
 - Package `com.mahadi8e.teledrive` · version code `22`
 - Signing certificate SHA-256 `74c355b1af820994322dbdbd482b30cef7afa3e1b2caa7bc3beb40b699a6bb9e`
-- [AMOLED palette regression tests and Android preview](https://github.com/mahadi8e/TeleDriveNew/actions/runs/52070153442) · [1.8.6 combined tests](https://github.com/mahadi8e/TeleDriveNew/actions/runs/52062914840) · [Release build](https://github.com/mahadi8e/TeleDriveNew/actions/runs/52071418227)
+- [AMOLED palette regression tests and Android preview](https://github.com/mahadi8e/TeleDrive/actions/runs/52070153442) · [1.8.6 combined tests](https://github.com/mahadi8e/TeleDrive/actions/runs/52062914840) · [Release build](https://github.com/mahadi8e/TeleDrive/actions/runs/52071418227)
