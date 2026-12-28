@@ -27,6 +27,8 @@ sealed interface PreviewContent {
 
     data class OpenExternally(val path: String) : PreviewContent
 
+    data class PackageInfo(val icon: ByteArray?, val details: String) : PreviewContent
+
     data class PlainText(val text: String, val truncated: Boolean) : PreviewContent
 
     data class Spreadsheet(val sheets: List<SheetContent>) : PreviewContent

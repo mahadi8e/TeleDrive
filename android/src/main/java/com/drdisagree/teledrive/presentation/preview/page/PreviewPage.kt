@@ -57,6 +57,7 @@ import com.drdisagree.teledrive.presentation.components.iconFor
 import com.drdisagree.teledrive.presentation.preview.MediaPlayer
 import com.drdisagree.teledrive.presentation.preview.PlayerSession
 import com.drdisagree.teledrive.presentation.preview.PreviewContent
+import com.drdisagree.teledrive.presentation.preview.PackagePreview
 import com.drdisagree.teledrive.presentation.preview.PreviewTopBarHeight
 import com.drdisagree.teledrive.presentation.preview.SavedLink
 import com.drdisagree.teledrive.presentation.preview.SpreadsheetPreview
@@ -259,6 +260,7 @@ internal fun PreviewPage(
             }
         }
 
+        is PreviewContent.PackageInfo -> PackagePreview(content, previewContentPadding())
         is PreviewContent.Archive -> ArchiveList(content)
         is PreviewContent.Spreadsheet -> SpreadsheetPreview(
             sheets = content.sheets,

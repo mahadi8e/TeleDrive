@@ -36,7 +36,32 @@ object MimeTypes {
         "yaml" to "application/yaml",
         "heic" to "image/heic",
         "heif" to "image/heif",
-        "apk" to "application/vnd.android.package-archive"
+        "apk" to "application/vnd.android.package-archive",
+        "apks" to "application/zip",
+        "xapk" to "application/zip",
+        "apkm" to "application/zip",
+        "svg" to "image/svg+xml",
+        "tif" to "image/tiff",
+        "tiff" to "image/tiff",
+        "dng" to "image/x-adobe-dng",
+        "cr2" to "image/x-canon-cr2",
+        "cr3" to "image/x-canon-cr3",
+        "nef" to "image/x-nikon-nef",
+        "arw" to "image/x-sony-arw",
+        "raf" to "image/x-fuji-raf",
+        "rw2" to "image/x-panasonic-rw2",
+        "orf" to "image/x-olympus-orf",
+        "pef" to "image/x-pentax-pef",
+        "raw" to "image/x-raw",
+        "cbz" to "application/vnd.comicbook+zip",
+        "cbr" to "application/vnd.comicbook-rar",
+        "cb7" to "application/x-7z-compressed",
+        "tgz" to "application/gzip",
+        "bz2" to "application/x-bzip2",
+        "tbz2" to "application/x-bzip2",
+        "xz" to "application/x-xz",
+        "txz" to "application/x-xz",
+        "zst" to "application/zstd"
     )
 
     fun fromFileName(fileName: String): String {
@@ -81,11 +106,22 @@ object MimeTypes {
         fileName.substringAfterLast('.', "").lowercase() in textExtensions ||
                 fileName.lowercase() in setOf("dockerfile", "makefile", "license", "readme")
 
-    fun isArchive(mimeType: String): Boolean = mimeType in setOf(
+    fun isSplitPackage(fileName: String): Boolean =
+        fileName.substringAfterLast('.', "").lowercase() in setOf("apks", "xapk", "apkm")
+
+    fun isRawImageName(fileName: String): Boolean =
+        fileName.substringAfterLast('.', "").lowercase() in setOf("tif", "tiff", "dng", "cr2", "cr3", "nef", "arw", "raf", "rw2", "orf", "pef", "raw")
+
+    fun isArchive(mimeType: String, fileName: String? = null): Boolean = mimeType in setOf(
         "application/zip",
         "application/x-7z-compressed",
         "application/vnd.rar",
         "application/x-tar",
-        "application/gzip"
+        "application/gzip", "application/x-gzip", "application/x-zip-compressed",
+        "application/x-rar-compressed", "application/x-bzip2", "application/x-xz",
+        "application/zstd", "application/x-zstd", "application/vnd.comicbook+zip",
+        "application/vnd.comicbook-rar"
+    ) || fileName?.substringAfterLast('.', "")?.lowercase() in setOf(
+        "zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "zst", "cbz", "cbr", "cb7"
     )
 }

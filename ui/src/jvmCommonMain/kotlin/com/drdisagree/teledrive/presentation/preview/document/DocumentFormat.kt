@@ -10,7 +10,9 @@ enum class DocumentFormat(vararg val extensions: String) {
     CSV("csv"),
     TSV("tsv", "tab"),
     EPUB("epub"),
-    RTF("rtf");
+    RTF("rtf"),
+    LEGACY_OFFICE("doc", "xls", "ppt", "pps", "dot", "xlt", "pot", "pages", "numbers", "key"),
+    EXTERNAL_BOOK("mobi", "azw", "azw3", "kfx", "fb2", "djvu");
 
     companion object {
         fun of(fileName: String): DocumentFormat? {

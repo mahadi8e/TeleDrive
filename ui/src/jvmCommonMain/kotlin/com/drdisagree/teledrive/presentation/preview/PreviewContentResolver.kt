@@ -6,10 +6,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.drdisagree.teledrive.resources.Res
-import com.drdisagree.teledrive.resources.preview_archive_failed
 import com.drdisagree.teledrive.resources.preview_document_empty
 import com.drdisagree.teledrive.resources.preview_document_failed
 import com.drdisagree.teledrive.presentation.preview.document.CsvReader
+import com.drdisagree.teledrive.presentation.preview.document.OfficePreviewReader
 import com.drdisagree.teledrive.presentation.preview.document.DocumentFormat
 import com.drdisagree.teledrive.presentation.preview.document.SheetContent
 import com.drdisagree.teledrive.resources.preview_fetch_failed
@@ -136,10 +136,12 @@ class PreviewContentResolver(
             networkMonitor.currentStatus()
         ) &&
                 (MimeTypes.isImage(file.mimeType) ||
+                        MimeTypes.isRawImageName(file.name) ||
                         isTextFile(file) ||
                         MimeTypes.isPdf(file.mimeType) ||
                         DocumentFormat.of(file.name) != null ||
-                        MimeTypes.isApk(file.mimeType, file.name))
+                        MimeTypes.isApk(file.mimeType, file.name) ||
+                        MimeTypes.isSplitPackage(file.name))
         if (!autoFetchable) {
             emit(PreviewContent.RequiresDownload(file.sizeBytes))
             return@flow
@@ -174,13 +176,16 @@ class PreviewContentResolver(
     private fun fromLocal(file: DriveFile, path: String): PreviewContent {
         val format = DocumentFormat.of(file.name)
         return when {
+            MimeTypes.isSplitPackage(file.name) -> SplitPackagePreview.read(File(path))
+            format != null -> readDocument(format, path, file.name)
+            MimeTypes.isRawImageName(file.name) -> platformRawPreview(File(path))?.let { PreviewContent.Image(it) }
+                ?: PreviewContent.OpenExternally(path)
             MimeTypes.isImage(file.mimeType) -> PreviewContent.Image(File(path))
             MimeTypes.isVideo(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = false)
             MimeTypes.isAudio(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = true)
             MimeTypes.isPdf(file.mimeType) -> PreviewContent.Pdf(path)
-            format != null -> readDocument(format, path, file.name)
             isTextFile(file) -> readText(path)
-            MimeTypes.isArchive(file.mimeType) -> readArchive(path)
+            MimeTypes.isArchive(file.mimeType, file.name) -> readArchive(path)
             MimeTypes.isApk(file.mimeType, file.name) -> readApk(path)
             else -> PreviewContent.Unsupported(Res.string.preview_no_preview_for_type)
         }
@@ -196,9 +201,12 @@ class PreviewContentResolver(
             DocumentFormat.ODT,
             DocumentFormat.PPTX,
             DocumentFormat.ODP,
-            DocumentFormat.RTF,
             DocumentFormat.XLSX,
-            DocumentFormat.ODS -> PreviewContent.OpenExternally(path)
+            DocumentFormat.ODS -> runCatching { OfficePreviewReader.read(source, format) }
+                .getOrElse { PreviewContent.OpenExternally(path) }
+            DocumentFormat.RTF,
+            DocumentFormat.LEGACY_OFFICE,
+            DocumentFormat.EXTERNAL_BOOK -> PreviewContent.OpenExternally(path)
             DocumentFormat.EPUB -> PreviewContent.Pdf(path)
             DocumentFormat.CSV -> spreadsheet(CsvReader.read(source, ',', name))
             DocumentFormat.TSV -> spreadsheet(CsvReader.read(source, '\t', name))
@@ -245,7 +253,7 @@ class PreviewContentResolver(
         ArchiveListing.read(path)
     }.getOrElse { failure ->
         SafeLog.w(TAG, "Archive preview failed", failure)
-        PreviewContent.Failed(Res.string.preview_archive_failed)
+        PreviewContent.OpenExternally(path)
     }
 
     private suspend fun fetchToCache(

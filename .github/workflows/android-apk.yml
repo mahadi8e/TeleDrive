@@ -23,6 +23,11 @@ jobs:
           java-version: |
             25
             21
+      - name: File-format regression tests
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest'
       - name: Build FFmpeg audio decoder
         uses: ./.github/actions/build-ffmpeg-decoder
       - name: Build unsigned universal APK

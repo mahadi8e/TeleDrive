@@ -79,7 +79,7 @@ The Android signing certificate has this SHA-256 fingerprint
 
 ## Project
 
-[Build](docs/DEVELOPMENT.md) · [Bugs](https://github.com/mahadi8e/TeleDrive/issues/new?template=bug_report.yml) · [Feature requests](https://github.com/mahadi8e/TeleDrive/issues/new?template=feature_request.yml)
+[Build](docs/DEVELOPMENT.md) · [File format support](docs/FORMAT_SUPPORT.md) · [Bugs](https://github.com/mahadi8e/TeleDrive/issues/new?template=bug_report.yml) · [Feature requests](https://github.com/mahadi8e/TeleDrive/issues/new?template=feature_request.yml)
 
 Please keep API credentials, sign-in codes, passphrases and personal files out of public issues.
 

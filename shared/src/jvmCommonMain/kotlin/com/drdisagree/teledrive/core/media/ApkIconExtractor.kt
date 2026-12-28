@@ -7,6 +7,7 @@ import java.util.zip.ZipFile
 internal expect fun platformApkIconBytes(file: File): ByteArray?
 
 object ApkIconExtractor {
+    private const val MAX_ICON_BYTES = 2 * 1024 * 1024
 
     /**
      * The platform renders the true adaptive icon where it can; elsewhere the best-scoring image in
@@ -28,7 +29,7 @@ object ApkIconExtractor {
                 val name = entry.name.lowercase()
                 val isImage = name.endsWith(".png") || name.endsWith(".webp") ||
                         name.endsWith(".jpg") || name.endsWith(".jpeg")
-                if (!isImage) continue
+                if (!isImage || entry.size !in 1L..MAX_ICON_BYTES.toLong()) continue
 
                 val priority = when {
                     name.contains("ic_launcher") -> 100
@@ -44,7 +45,17 @@ object ApkIconExtractor {
                 }
             }
             bestEntry?.let { entry ->
-                zip.getInputStream(entry).use { stream -> stream.readBytes() }
+                zip.getInputStream(entry).use { stream ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        require(output.size() + count <= MAX_ICON_BYTES)
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
             }
         }
     }.getOrNull()

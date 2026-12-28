@@ -1,8 +1,8 @@
 [versions]
 #noinspection UnusedVersionCatalogEntry
-appVersion = "1.8.7"
+appVersion = "1.8.8"
 #noinspection UnusedVersionCatalogEntry
-appVersionCode = "22"
+appVersionCode = "23"
 agp = "9.4.1"
 kotlin = "2.4.21"
 ksp = "2.3.11"
@@ -119,6 +119,7 @@ androidx-media3-decoder-ffmpeg = { group = "androidx.media3", name = "media3-dec
 
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 material-kolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
+coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil" }
 coil-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil" }
 coil-video = { group = "io.coil-kt.coil3", name = "coil-video", version.ref = "coil" }
 telephoto-zoomable-coil = { group = "me.saket.telephoto", name = "zoomable-image-coil3", version.ref = "telephoto" }

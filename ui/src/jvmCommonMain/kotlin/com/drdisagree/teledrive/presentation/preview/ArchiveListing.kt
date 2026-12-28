@@ -11,7 +11,9 @@ internal object ArchiveListing {
         try {
             val reader = ArchiveKodec.open(source)
             try {
-                val entries = reader.entries().map { entry ->
+                val listed = reader.entries().take(5001)
+                require(listed.size <= 5000) { "Archive has too many entries for inline preview" }
+                val entries = listed.map { entry ->
                     ArchiveEntry(
                         name = entry.name,
                         sizeBytes = entry.size,

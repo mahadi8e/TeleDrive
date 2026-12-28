@@ -37,6 +37,7 @@ kotlin {
             dependsOn(jvmCommonMain)
             dependencies {
                 implementation(libs.androidx.core.ktx)
+                implementation(libs.androidx.exifinterface)
                 implementation(libs.google.android.material)
             }
         }

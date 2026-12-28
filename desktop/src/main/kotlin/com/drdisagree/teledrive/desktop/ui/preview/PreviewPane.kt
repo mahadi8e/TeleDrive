@@ -65,6 +65,7 @@ import com.drdisagree.teledrive.presentation.components.VerticalScrollbar
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.preview.pdf.PdfViewer
 import com.drdisagree.teledrive.presentation.preview.PreviewContent
+import com.drdisagree.teledrive.presentation.preview.PackagePreview
 import com.drdisagree.teledrive.presentation.preview.SpreadsheetPreview
 import com.drdisagree.teledrive.presentation.preview.PreviewViewModel
 import com.drdisagree.teledrive.resources.Res
@@ -253,6 +254,7 @@ internal fun PreviewPane(
                 snackbarHostState = snackbarHostState
             )
 
+            is PreviewContent.PackageInfo -> PackagePreview(current, PaddingValues(0.dp))
             is PreviewContent.Spreadsheet -> SpreadsheetPreview(
                 sheets = current.sheets,
                 contentPadding = PaddingValues(0.dp)
