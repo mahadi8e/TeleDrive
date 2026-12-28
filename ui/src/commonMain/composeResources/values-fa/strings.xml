@@ -988,8 +988,6 @@
     <string name="about_check_updates">بررسی به‌روزرسانی</string>
     <string name="about_check_updates_summary">این نسخه را با آخرین انتشار مقایسه می‌کند</string>
     <string name="about_checking">در حال بررسی…</string>
-    <string name="about_donate">برایم یک قهوه بخرید</string>
-    <string name="about_donate_summary">از کار پشت این برنامه حمایت کنید</string>
     <string name="about_no_update">آخرین نسخه را دارید</string>
     <string name="about_update_check_failed">بررسی به‌روزرسانی ممکن نشد</string>
     <string name="about_section_project">پروژه</string>
@@ -998,7 +996,7 @@
     <string name="about_source_code_summary">مرور پروژه در GitHub</string>
     <string name="about_tagline">درایو ابری خودتان، ذخیره‌شده در یک کانال خصوصی Telegram.</string>
     <string name="about_telegram">کانال Telegram</string>
-    <string name="about_telegram_summary">اطلاعیه‌های انتشار و گفتگو</string>
+    <string name="about_telegram_summary">اطلاعیه‌های انتشار و ویژگی‌های جدید</string>
     <string name="about_update_download">بارگیری</string>
     <string name="about_update_from">نصب‌شده %1$s، موجود %2$s</string>
     <string name="about_update_later">بعداً</string>

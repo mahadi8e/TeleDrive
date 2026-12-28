@@ -988,8 +988,6 @@
     <string name="about_check_updates">בדיקת עדכונים</string>
     <string name="about_check_updates_summary">משווה את הגרסה הזאת לגרסה האחרונה</string>
     <string name="about_checking">בודק…</string>
-    <string name="about_donate">קנה לי קפה</string>
-    <string name="about_donate_summary">תמיכה בעבודה שמאחורי האפליקציה</string>
     <string name="about_no_update">אתה בגרסה האחרונה</string>
     <string name="about_update_check_failed">לא ניתן לבדוק עדכונים</string>
     <string name="about_section_project">פרויקט</string>
@@ -998,7 +996,7 @@
     <string name="about_source_code_summary">עיון בפרויקט ב-GitHub</string>
     <string name="about_tagline">כונן הענן שלך, מאוחסן בערוץ Telegram פרטי.</string>
     <string name="about_telegram">ערוץ Telegram</string>
-    <string name="about_telegram_summary">הכרזות גרסאות ודיון</string>
+    <string name="about_telegram_summary">הודעות על גרסאות ותכונות חדשות</string>
     <string name="about_update_download">הורדה</string>
     <string name="about_update_from">מותקן %1$s, זמין %2$s</string>
     <string name="about_update_later">אחר כך</string>

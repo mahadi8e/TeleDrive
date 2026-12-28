@@ -988,8 +988,6 @@
     <string name="about_check_updates">अपडेट जांचें</string>
     <string name="about_check_updates_summary">इस बिल्ड की तुलना नई रिलीज़ से करता है</string>
     <string name="about_checking">जांच हो रही है…</string>
-    <string name="about_donate">मुझे एक कॉफ़ी पिलाएं</string>
-    <string name="about_donate_summary">ऐप के पीछे के काम को सपोर्ट करें</string>
     <string name="about_no_update">आप नए वर्शन पर हैं</string>
     <string name="about_update_check_failed">अपडेट की जाँच नहीं हो सकी</string>
     <string name="about_section_project">प्रोजेक्ट</string>
@@ -998,7 +996,7 @@
     <string name="about_source_code_summary">GitHub पर प्रोजेक्ट देखें</string>
     <string name="about_tagline">आपकी अपनी क्लाउड ड्राइव, एक प्राइवेट Telegram चैनल में।</string>
     <string name="about_telegram">Telegram चैनल</string>
-    <string name="about_telegram_summary">रिलीज़ की घोषणाएं और चर्चा</string>
+    <string name="about_telegram_summary">रिलीज़ और नई सुविधाओं की घोषणाएं</string>
     <string name="about_update_download">डाउनलोड करें</string>
     <string name="about_update_from">इंस्टॉल है %1$s, उपलब्ध है %2$s</string>
     <string name="about_update_later">बाद में</string>

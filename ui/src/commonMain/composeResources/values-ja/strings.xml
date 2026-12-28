@@ -966,8 +966,6 @@
     <string name="about_check_updates">アップデートを確認</string>
     <string name="about_check_updates_summary">このビルドを最新リリースと比較します</string>
     <string name="about_checking">確認中…</string>
-    <string name="about_donate">コーヒーをおごる</string>
-    <string name="about_donate_summary">アプリの開発を支援する</string>
     <string name="about_no_update">最新バージョンです</string>
     <string name="about_update_check_failed">アップデートを確認できませんでした</string>
     <string name="about_section_project">プロジェクト</string>
@@ -976,7 +974,7 @@
     <string name="about_source_code_summary">GitHub でプロジェクトを見る</string>
     <string name="about_tagline">非公開の Telegram チャンネルに保存する、あなただけのクラウドドライブ。</string>
     <string name="about_telegram">Telegram チャンネル</string>
-    <string name="about_telegram_summary">リリースのお知らせとディスカッション</string>
+    <string name="about_telegram_summary">リリースと新機能のお知らせ</string>
     <string name="about_update_download">ダウンロード</string>
     <string name="about_update_from">インストール済み %1$s、利用可能 %2$s</string>
     <string name="about_update_later">後で</string>

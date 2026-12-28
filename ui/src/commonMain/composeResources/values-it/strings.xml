@@ -988,8 +988,6 @@
     <string name="about_check_updates">Controlla aggiornamenti</string>
     <string name="about_check_updates_summary">Confronta questa versione con l'ultima disponibile</string>
     <string name="about_checking">Controllo in corso…</string>
-    <string name="about_donate">Offrimi un caffè</string>
-    <string name="about_donate_summary">Sostieni il lavoro dietro l'app</string>
     <string name="about_no_update">Stai utilizzando l'ultima versione</string>
     <string name="about_update_check_failed">Impossibile verificare gli aggiornamenti</string>
     <string name="about_section_project">Progetto</string>
@@ -998,7 +996,7 @@
     <string name="about_source_code_summary">Esplora il progetto su GitHub</string>
     <string name="about_tagline">Il tuo cloud personale, archiviato in un canale Telegram privato.</string>
     <string name="about_telegram">Canale Telegram</string>
-    <string name="about_telegram_summary">Annunci sulle nuove versioni e discussioni</string>
+    <string name="about_telegram_summary">Annunci di versioni e nuove funzionalità</string>
     <string name="about_update_download">Download</string>
     <string name="about_update_from">Installata: %1$s , disponibile: %2$s</string>
     <string name="about_update_later">Più tardi</string>

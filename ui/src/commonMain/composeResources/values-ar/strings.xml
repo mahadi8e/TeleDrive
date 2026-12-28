@@ -1076,8 +1076,6 @@
     <string name="about_check_updates">التحقق من التحديثات</string>
     <string name="about_check_updates_summary">يقارن هذا الإصدار بأحدث إصدار</string>
     <string name="about_checking">جارٍ التحقق…</string>
-    <string name="about_donate">اشترِ لي قهوة</string>
-    <string name="about_donate_summary">ادعم العمل وراء التطبيق</string>
     <string name="about_no_update">لديك أحدث إصدار</string>
     <string name="about_update_check_failed">تعذّر التحقق من التحديثات</string>
     <string name="about_section_project">المشروع</string>
@@ -1086,7 +1084,7 @@
     <string name="about_source_code_summary">تصفح المشروع على GitHub</string>
     <string name="about_tagline">محرك أقراصك السحابي الخاص، محفوظ في قناة Telegram خاصة.</string>
     <string name="about_telegram">قناة Telegram</string>
-    <string name="about_telegram_summary">إعلانات الإصدارات والنقاش</string>
+    <string name="about_telegram_summary">إعلانات الإصدارات والميزات الجديدة</string>
     <string name="about_update_download">تنزيل</string>
     <string name="about_update_from">المثبت %1$s، والمتاح %2$s</string>
     <string name="about_update_later">لاحقًا</string>

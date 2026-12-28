@@ -5,6 +5,5 @@ object AppLinks {
     const val REPOSITORY = "https://github.com/$ANDROID_PROJECT"
     const val RELEASES = "$REPOSITORY/releases"
     const val ISSUES = "$REPOSITORY/issues"
-    const val TELEGRAM = "https://t.me/DrDsProjects"
-    const val DONATE = "https://www.buymeacoffee.com/DrDisagree"
+    const val TELEGRAM = "https://t.me/nothing_by_me"
 }

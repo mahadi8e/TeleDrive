@@ -988,8 +988,6 @@
     <string name="about_check_updates">Nach Updates suchen</string>
     <string name="about_check_updates_summary">Vergleicht diesen Build mit der neuesten Version</string>
     <string name="about_checking">Wird geprüft…</string>
-    <string name="about_donate">Einen Kaffee spendieren</string>
-    <string name="about_donate_summary">Unterstützen Sie die Arbeit hinter der App</string>
     <string name="about_no_update">Sie verwenden die neueste Version</string>
     <string name="about_update_check_failed">Suche nach Updates fehlgeschlagen</string>
     <string name="about_section_project">Projekt</string>
@@ -998,7 +996,7 @@
     <string name="about_source_code_summary">Projekt auf GitHub ansehen</string>
     <string name="about_tagline">Ihr eigenes Cloud-Laufwerk, gespeichert in einem privaten Telegram-Kanal.</string>
     <string name="about_telegram">Telegram-Kanal</string>
-    <string name="about_telegram_summary">Versionsankündigungen und Diskussion</string>
+    <string name="about_telegram_summary">Ankündigungen zu Versionen und neuen Funktionen</string>
     <string name="about_update_download">Herunterladen</string>
     <string name="about_update_from">Installiert %1$s, verfügbar %2$s</string>
     <string name="about_update_later">Später</string>

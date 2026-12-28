@@ -966,8 +966,6 @@
     <string name="about_check_updates">업데이트 확인</string>
     <string name="about_check_updates_summary">이 빌드를 최신 버전과 비교합니다</string>
     <string name="about_checking">확인 중…</string>
-    <string name="about_donate">커피 한 잔 후원하기</string>
-    <string name="about_donate_summary">앱 개발을 후원하세요</string>
     <string name="about_no_update">최신 버전을 사용 중입니다</string>
     <string name="about_update_check_failed">업데이트를 확인할 수 없습니다</string>
     <string name="about_section_project">프로젝트</string>
@@ -976,7 +974,7 @@
     <string name="about_source_code_summary">GitHub에서 프로젝트 보기</string>
     <string name="about_tagline">비공개 Telegram 채널에 저장되는 나만의 클라우드 드라이브.</string>
     <string name="about_telegram">Telegram 채널</string>
-    <string name="about_telegram_summary">출시 소식과 토론</string>
+    <string name="about_telegram_summary">출시 및 새로운 기능 소식</string>
     <string name="about_update_download">다운로드</string>
     <string name="about_update_from">현재 %1$s, 최신 %2$s</string>
     <string name="about_update_later">나중에</string>

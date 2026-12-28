@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Coffee
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -32,8 +31,6 @@ import com.drdisagree.teledrive.resources.about_auto_check_summary
 import com.drdisagree.teledrive.resources.about_check_updates
 import com.drdisagree.teledrive.resources.about_check_updates_summary
 import com.drdisagree.teledrive.resources.about_checking
-import com.drdisagree.teledrive.resources.about_donate
-import com.drdisagree.teledrive.resources.about_donate_summary
 import com.drdisagree.teledrive.resources.about_section_project
 import com.drdisagree.teledrive.resources.about_section_updates
 import com.drdisagree.teledrive.resources.about_source_code
@@ -138,14 +135,6 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 icon = Icons.AutoMirrored.Filled.Send,
                 subtitle = stringResource(Res.string.about_telegram_summary),
                 onClick = { urlOpener.open(AppLinks.TELEGRAM) }
-            )
-        }
-        add {
-            SettingsClickRow(
-                title = stringResource(Res.string.about_donate),
-                icon = Icons.Filled.Coffee,
-                subtitle = stringResource(Res.string.about_donate_summary),
-                onClick = { urlOpener.open(AppLinks.DONATE) }
             )
         }
     }

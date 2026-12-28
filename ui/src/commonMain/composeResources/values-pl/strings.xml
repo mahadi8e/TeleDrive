@@ -1032,8 +1032,6 @@
     <string name="about_check_updates">Sprawdź aktualizacje</string>
     <string name="about_check_updates_summary">Porównuje tę wersję z najnowszym wydaniem</string>
     <string name="about_checking">Sprawdzanie…</string>
-    <string name="about_donate">Postaw mi kawę</string>
-    <string name="about_donate_summary">Wesprzyj pracę nad aplikacją</string>
     <string name="about_no_update">Masz najnowszą wersję</string>
     <string name="about_update_check_failed">Nie udało się sprawdzić aktualizacji</string>
     <string name="about_section_project">Projekt</string>
@@ -1042,7 +1040,7 @@
     <string name="about_source_code_summary">Przeglądaj projekt na GitHubie</string>
     <string name="about_tagline">Twój własny dysk w chmurze, w prywatnym kanale Telegram.</string>
     <string name="about_telegram">Kanał Telegram</string>
-    <string name="about_telegram_summary">Ogłoszenia o wydaniach i dyskusja</string>
+    <string name="about_telegram_summary">Ogłoszenia o wydaniach i nowych funkcjach</string>
     <string name="about_update_download">Pobierz</string>
     <string name="about_update_from">Zainstalowana %1$s, dostępna %2$s</string>
     <string name="about_update_later">Później</string>

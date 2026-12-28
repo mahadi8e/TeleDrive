@@ -6,6 +6,9 @@ on:
     paths:
       - "gradle/libs.versions.toml"
       - ".github/workflows/android-apk.yml"
+      - "android/src/**"
+      - "shared/src/**"
+      - "ui/src/**"
 permissions:
   contents: read
 

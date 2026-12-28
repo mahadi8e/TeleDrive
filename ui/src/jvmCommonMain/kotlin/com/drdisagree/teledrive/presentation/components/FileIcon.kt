@@ -45,7 +45,12 @@ fun iconFor(
             DocumentFormat.XLSX, DocumentFormat.ODS, DocumentFormat.CSV, DocumentFormat.TSV ->
                 Icons.Outlined.TableChart
             DocumentFormat.PPTX, DocumentFormat.ODP -> Icons.Outlined.Slideshow
-            DocumentFormat.EPUB -> Icons.AutoMirrored.Outlined.MenuBook
+            DocumentFormat.EPUB, DocumentFormat.EXTERNAL_BOOK -> Icons.AutoMirrored.Outlined.MenuBook
+            DocumentFormat.LEGACY_OFFICE -> when (extension) {
+                "xls", "xlt", "numbers" -> Icons.Outlined.TableChart
+                "ppt", "pps", "pot", "key" -> Icons.Outlined.Slideshow
+                else -> Icons.Outlined.Description
+            }
             DocumentFormat.DOCX, DocumentFormat.ODT, DocumentFormat.RTF -> Icons.Outlined.Description
             null -> when {
                 extension in codeExtensions -> Icons.Outlined.Code

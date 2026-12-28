@@ -988,8 +988,6 @@
     <string name="about_check_updates">Güncellemeleri denetle</string>
     <string name="about_check_updates_summary">Bu derlemeyi en son sürümle karşılaştırır</string>
     <string name="about_checking">Denetleniyor…</string>
-    <string name="about_donate">Bana bir kahve ısmarla</string>
-    <string name="about_donate_summary">Uygulamanın arkasındaki emeği destekleyin</string>
     <string name="about_no_update">En son sürümü kullanıyorsunuz</string>
     <string name="about_update_check_failed">Güncellemeler denetlenemedi</string>
     <string name="about_section_project">Proje</string>
@@ -998,7 +996,7 @@
     <string name="about_source_code_summary">Projeye GitHub'da göz atın</string>
     <string name="about_tagline">Özel bir Telegram kanalında saklanan kendi bulut sürücünüz.</string>
     <string name="about_telegram">Telegram kanalı</string>
-    <string name="about_telegram_summary">Sürüm duyuruları ve tartışmalar</string>
+    <string name="about_telegram_summary">Sürüm ve yeni özellik duyuruları</string>
     <string name="about_update_download">İndir</string>
     <string name="about_update_from">Yüklü: %1$s, mevcut: %2$s</string>
     <string name="about_update_later">Sonra</string>
