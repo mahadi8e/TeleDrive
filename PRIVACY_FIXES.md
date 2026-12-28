@@ -6,7 +6,7 @@ The 107.5 MB universal APK works on Android 8.0 or later. One download covers AR
 
 ## Moving from a test build
 
-**Already on a signed release starting with 1.8.3?** Install the next signed APK over the existing app and choose **Update**. The Android app looks for releases in [TeleDriveNew](https://github.com/mahadi8e/TeleDriveNew/releases).
+**Already on a signed release starting with 1.8.3?** Install the next signed APK over the existing app and choose **Update**. The Android app looks for releases in [TeleDrive](https://github.com/mahadi8e/TeleDrive/releases).
 
 **Using a 1.8.1 or 1.8.2 review APK?** Those test builds share the production package name but use different test signatures. Android requires a one-time reinstall.
 
