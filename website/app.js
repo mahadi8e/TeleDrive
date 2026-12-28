@@ -1,8 +1,8 @@
 (() => {
-  const REPO = "Mahmud0808/TeleDrive";
+  const REPO = "mahadi8e/TeleDrive";
   const API = `https://api.github.com/repos/${REPO}`;
   const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
-  const CACHE_KEY = "teledrive:releases:v1";
+  const CACHE_KEY = "teledrive:mahadi8e:releases:v1";
   const CACHE_TTL = 10 * 60 * 1000;
 
   const root = document.documentElement;
@@ -14,7 +14,7 @@
   const duration = (ms) => (reducedMotion.matches ? Math.min(ms, 150) : ms);
 
   const PLATFORMS = {
-    android: { label: "Android", pick: /-arm64-v8a-release\.apk$/i, family: /\.apk$/i },
+    android: { label: "Android", pick: /-universal(?:-release)?\.apk$/i, fallback: /-arm64-v8a-release\.apk$/i, family: /\.apk$/i },
     windows: { label: "Windows", pick: /\.msi$/i, family: /\.(msi|exe)$/i },
     linux: { label: "Linux", pick: /-x86_64\.AppImage$/i, fallback: /_amd64\.deb$/i, family: /\.(AppImage|deb|rpm)$/i },
     macos: { label: "macOS", pick: /\.dmg$/i, family: /\.dmg$/i },
@@ -204,7 +204,7 @@
     0,
   );
 
-  const MISSING_TEXT = "Arrives with the next release";
+  const MISSING_TEXT = "Not published in this repository";
 
   const showMissing = (item, link) => {
     item.classList.add("is-missing");

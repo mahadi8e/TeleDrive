@@ -1,6 +1,6 @@
 # TeleDrive 1.8.3 · Setup and privacy guide
 
-[Download](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.3/TeleDrive-1.8.3-universal.apk) · [Release](https://github.com/mahadi8e/TeleDrive/releases/tag/v1.8.3) · [Home](README.md)
+[Download](https://github.com/mahadi8e/TeleDrive/releases/latest) · [Releases](https://github.com/mahadi8e/TeleDrive/releases) · [Home](README.md)
 
 The 107.5 MB universal APK works on Android 8.0 or later. One download covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
 
