@@ -62,7 +62,7 @@ import com.drdisagree.teledrive.resources.transfers_cancel
 import com.drdisagree.teledrive.resources.transfers_cancel_transfers
 import com.drdisagree.teledrive.resources.transfers_clear_finished
 import com.drdisagree.teledrive.resources.transfers_clear_finished_transfers
-import com.drdisagree.teledrive.resources.transfers_completed_canceled_entries_removed
+import com.drdisagree.teledrive.resources.transfers_clear_history_except_current_batch
 import com.drdisagree.teledrive.resources.transfers_failed
 import com.drdisagree.teledrive.resources.transfers_failed_downloads
 import com.drdisagree.teledrive.resources.transfers_failed_transfers
@@ -92,7 +92,7 @@ fun TransfersScreen(
     if (confirmClearFinished) {
         ConfirmDialog(
             title = stringResource(Res.string.transfers_clear_finished_transfers),
-            message = stringResource(Res.string.transfers_completed_canceled_entries_removed),
+            message = stringResource(Res.string.transfers_clear_history_except_current_batch),
             confirmLabel = stringResource(Res.string.common_clear),
             onConfirm = {
                 confirmClearFinished = false

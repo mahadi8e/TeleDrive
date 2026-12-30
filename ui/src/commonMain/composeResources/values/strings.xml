@@ -628,6 +628,7 @@
     <string name="transfers_clear_finished">Clear finished</string>
     <string name="transfers_clear_finished_transfers">Clear finished transfers?</string>
     <string name="transfers_completed_canceled_entries_removed">Completed and canceled entries are removed from this list. Your files are not affected.</string>
+    <string name="transfers_clear_history_except_current_batch">Finished entries from previous batches are removed. Completed entries in the current batch are kept until it finishes. Your files are not affected.</string>
     <string name="transfers_failed">Failed</string>
     <string name="transfers_failed_downloads">Failed downloads</string>
     <string name="transfers_failed_transfers">Failed transfers</string>
