@@ -17,4 +17,10 @@ data class BackupSession(
         get() = if (totalFiles > 0) {
             ((completedFiles + failedFiles).toFloat() / totalFiles).coerceIn(0f, 1f)
         } else 0f
+
+    /** Matches the cumulative byte totals displayed in the backup card. */
+    val byteProgress: Float
+        get() = if (totalBytes > 0L) {
+            (transferredBytes.toDouble() / totalBytes).coerceIn(0.0, 1.0).toFloat()
+        } else progress
 }

@@ -218,7 +218,7 @@ internal fun BackupCard(
                                 ),
                                 Formatters.bytes(session.transferredBytes),
                                 Formatters.bytes(session.totalBytes)
-                            )
+                            ) + " · " + Formatters.leftToRight(Formatters.percent(session.byteProgress))
 
                             transfersRunning -> stringResource(
                                 Res.string.home_transfers_done,
@@ -257,7 +257,7 @@ internal fun BackupCard(
                     Column {
                         Spacer(Modifier.height(16.dp))
                         LinearWavyProgressIndicator(
-                            progress = { session.progress },
+                            progress = { session.byteProgress },
                             amplitude = {
                                 if (session.status == BackupSessionStatus.RUNNING) 1f else 0f
                             },
