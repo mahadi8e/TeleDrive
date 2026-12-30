@@ -30,7 +30,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :shared:desktopTest --tests '*TransferTotalsTest'
+            :shared:desktopTest --tests '*TransferTotalsTest' --tests '*AndroidUpdateAssetSelectorTest'
       - name: File-format regression tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \

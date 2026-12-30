@@ -14,7 +14,7 @@ import java.net.URL
 class UpdateChecker(
     private val currentVersion: String,
     // Desktop keeps its own release feed. Android supplies the TeleDrive project.
-    project: String = "Mahmud0808/TeleDrive",
+    private val project: String = "Mahmud0808/TeleDrive",
     val checkOnForeground: Boolean = false
 ) {
     private val releasesUrl = "https://api.github.com/repos/$project/releases/latest"
@@ -37,7 +37,10 @@ class UpdateChecker(
             AppRelease(
                 version = latest,
                 notes = release.body.orEmpty().trim(),
-                pageUrl = release.pageUrl
+                pageUrl = release.pageUrl,
+                androidApk = if (project.equals(AppLinks.ANDROID_PROJECT, ignoreCase = true)) {
+                    selectAndroidUpdateAsset(release)
+                } else null
             )
         )
     }
