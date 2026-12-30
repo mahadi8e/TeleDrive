@@ -103,12 +103,23 @@ jobs:
             [[ $(printf '%s\n' "$previous" "$tag" | sort -V | tail -1) == "$tag" ]]
           fi
           jq -e --arg tag "$tag" 'all(.[]; .tag_name != $tag)' "$RUNNER_TEMP/releases.json"
+          # Publish the same minimal feed as a release asset. Clients use its stable
+          # latest/download URL without consuming the public REST API quota.
+          size=$(wc -c < "$apk")
+          jq -n --arg tag "$tag" --arg repo "$GH_REPO" --arg apk "$apk" --arg signed "$signed" --argjson size "$size" '
+            {tag_name: $tag, html_url: ("https://github.com/" + $repo + "/releases/tag/" + $tag),
+             draft: false, prerelease: false,
+             assets: [{name: $apk, browser_download_url: ("https://github.com/" + $repo + "/releases/download/" + $tag + "/" + $apk),
+                       size: $size, digest: ("sha256:" + $signed)}]}' |
+            jq -e -f "$GITHUB_WORKSPACE/.github/scripts/android-update-feed.jq" > update.json
+          feed_hash=$(sha256sum update.json | cut -d' ' -f1)
           gh release create "$tag" --target "$sha" --title "TeleDrive $version for Android" \
-            --notes-file "$notes" --draft "$apk" "$apk.sha256"
+            --notes-file "$notes" --draft "$apk" "$apk.sha256" update.json
           gh api "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" '
             .[] | select(.tag_name == $tag and .draft) | .assets' > "$RUNNER_TEMP/assets.json"
-          jq -e --arg apk "$apk" --arg hash "sha256:$signed" '
-            length == 2 and any(.[]; .name == $apk and .digest == $hash)
-            and any(.[]; .name == ($apk + ".sha256"))' "$RUNNER_TEMP/assets.json"
+          jq -e --arg apk "$apk" --arg hash "sha256:$signed" --arg feed "sha256:$feed_hash" '
+            length == 3 and any(.[]; .name == $apk and .digest == $hash)
+            and any(.[]; .name == ($apk + ".sha256"))
+            and any(.[]; .name == "update.json" and .digest == $feed)' "$RUNNER_TEMP/assets.json"
           gh release edit "$tag" --draft=false --latest --target "$sha"
           gh release view "$tag" --json isDraft,isPrerelease,url,tagName
