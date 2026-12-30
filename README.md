@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.8/TeleDrive-1.8.8-universal.apk"><img src=".github/readme/download.svg" width="310" alt="Download the signed universal Android APK"></a>
+  <a href="https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.9/TeleDrive-1.8.9-universal.apk"><img src=".github/readme/download.svg" width="310" alt="Download the signed universal Android APK"></a>
 </p>
 
 <p align="center">
-  <strong>v1.8.8</strong> · Android 8+ · Signed APK
+  <strong>v1.8.9</strong> · Android 8+ · Signed APK
 </p>
 
 <p align="center">
-  <a href="https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.8/TeleDrive-1.8.8-universal.apk" title="Download the APK"><img src=".github/readme/link-download.svg" alt="Download" width="28%" height="40"></a><a href="PRIVACY_FIXES.md" title="Setup and privacy guide"><img src=".github/readme/link-guide.svg" alt="Guide" width="20%" height="40"></a><a href="https://github.com/mahadi8e/TeleDrive/releases/tag/v1.8.8" title="Release notes"><img src=".github/readme/link-release.svg" alt="Release" width="25%" height="40"></a><a href="https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.8/TeleDrive-1.8.8-universal.apk.sha256" title="Download the SHA-256 checksum"><img src=".github/readme/link-checksum.svg" alt="SHA-256" width="26%" height="40"></a>
+  <a href="https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.9/TeleDrive-1.8.9-universal.apk" title="Download the APK"><img src=".github/readme/link-download.svg" alt="Download" width="28%" height="40"></a><a href="PRIVACY_FIXES.md" title="Setup and privacy guide"><img src=".github/readme/link-guide.svg" alt="Guide" width="20%" height="40"></a><a href="https://github.com/mahadi8e/TeleDrive/releases/tag/v1.8.9" title="Release notes"><img src=".github/readme/link-release.svg" alt="Release" width="25%" height="40"></a><a href="https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.9/TeleDrive-1.8.9-universal.apk.sha256" title="Download the SHA-256 checksum"><img src=".github/readme/link-checksum.svg" alt="SHA-256" width="26%" height="40"></a>
 </p>
 
 Back up Android folders to your own private Telegram channel. Browse photos and files together, restore individual items, or schedule backups while your phone charges on an unmetered connection.
@@ -25,9 +25,9 @@ Back up Android folders to your own private Telegram channel. Browse photos and 
 
 ## Install or update
 
-**New here?** [Download the APK](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.8/TeleDrive-1.8.8-universal.apk) and open it on Android. One file covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
+**New here?** [Download the APK](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.9/TeleDrive-1.8.9-universal.apk) and open it on Android. One file covers ARM64, ARMv7, x86 and x86_64. You can download it without a GitHub account.
 
-**Using 1.8.3 or later?** Open the next signed APK and choose **Update**. Android keeps the app and its data. The built-in update check uses [TeleDrive releases](https://github.com/mahadi8e/TeleDrive/releases). Starting with 1.8.5, Android checks promptly when the app is opened.
+**Using 1.8.3 or later?** Open the next signed APK and choose **Update**. Android keeps the app and its data. The built-in update check uses [TeleDrive releases](https://github.com/mahadi8e/TeleDrive/releases). Starting with 1.8.5, Android checks promptly when the app is opened. Starting with 1.8.9, download future updates in the app, then tap Install when the download is ready.
 
 > [!IMPORTANT]
 > **Moving from a 1.8.1 or 1.8.2 review build?** Those builds used temporary signing keys. Save your local files, pending uploads and recovery passphrase. Verify your backups before removing the review build once. Then install the signed APK and sign in again. [Migration guide](PRIVACY_FIXES.md#moving-from-a-test-build)
@@ -55,18 +55,18 @@ Back up Android folders to your own private Telegram channel. Browse photos and 
 <details>
 <summary><strong>Verify the download</strong></summary>
 
-The [Android build and file-format regression tests](https://github.com/mahadi8e/TeleDrive/actions/runs/52300761626) passed using [the v1.8.8 source](https://github.com/mahadi8e/TeleDrive/tree/v1.8.8). The [publishing workflow](https://github.com/mahadi8e/TeleDrive/actions/runs/52303894045) verified the signer, package `com.mahadi8e.teledrive` and version code `23`.
+The [Android build and file-format regression tests](https://github.com/mahadi8e/TeleDrive/actions/runs/52815361417) passed using [the v1.8.9 source](https://github.com/mahadi8e/TeleDrive/tree/v1.8.9). The [publishing workflow](https://github.com/mahadi8e/TeleDrive/actions/runs/52817664232) verified the signer, package `com.mahadi8e.teledrive` and version code `24`.
 
-Download the [checksum](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.8/TeleDrive-1.8.8-universal.apk.sha256) into the same folder as the APK. On Linux, run
+Download the [checksum](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.9/TeleDrive-1.8.9-universal.apk.sha256) into the same folder as the APK. On Linux, run
 
 ```sh
-sha256sum -c TeleDrive-1.8.8-universal.apk.sha256
+sha256sum -c TeleDrive-1.8.9-universal.apk.sha256
 ```
 
 The expected SHA-256 is
 
 ```text
-6963c7ba8e1a7bef34949edf64fce307cc8c5507ba04c8fb8c787d98470f6ced
+8b024fc2bf9d41c831b1d50e4975ecc6f29af4e3fd5dd58bda03ae2674086e33
 ```
 
 The Android signing certificate has this SHA-256 fingerprint
