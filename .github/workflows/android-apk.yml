@@ -30,7 +30,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :shared:desktopTest --tests '*TransferTotalsTest' --tests '*AndroidUpdateAssetSelectorTest'
+            :shared:desktopTest --tests '*TransferTotalsTest' --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest'
       - name: Update download state tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
