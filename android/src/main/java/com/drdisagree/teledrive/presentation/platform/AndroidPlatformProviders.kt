@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,10 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     }
 
     val urlOpener = remember(context) { UrlOpener { url -> openLink(context, url) } }
+    val appUpdateInstaller = remember(context) { AndroidAppUpdateInstaller(context.applicationContext) }
+    LaunchedEffect(appUpdateInstaller) {
+        withContext(Dispatchers.IO) { appUpdateInstaller.removeInstalledUpdate(BuildConfig.VERSION_NAME) }
+    }
     val telegramLinkOpener = remember(context) { AndroidTelegramLinkOpener(context) }
 
     var activeFolderPickerCallback by remember { mutableStateOf<((PickResult) -> Unit)?>(null) }
@@ -236,6 +241,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalAppIcon provides appIcon,
         LocalStandardFolders provides standardFolders,
         LocalUrlOpener provides urlOpener,
+        LocalAppUpdateInstaller provides appUpdateInstaller,
         LocalTelegramLinkOpener provides telegramLinkOpener,
         LocalFolderPicker provides folderPicker,
         LocalFilePicker provides filePicker,

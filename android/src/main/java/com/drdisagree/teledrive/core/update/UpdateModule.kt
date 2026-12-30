@@ -9,4 +9,5 @@ val updateModule = module {
     single { UpdateChecker(BuildConfig.VERSION_NAME, AppLinks.ANDROID_PROJECT, checkOnForeground = true) }
     singleOf(::UpdateNotices)
     workerOf(::UpdateCheckWorker)
+    workerOf(::UpdateDownloadWorker)
 }

@@ -195,7 +195,27 @@ interface TransferDao {
     )
     suspend fun sessionsForFiles(fileIds: List<String>): List<String>
 
-    @Query("DELETE FROM transfers WHERE state IN ('COMPLETED', 'CANCELLED') AND (:chatId IS NULL OR chatId IS NULL OR chatId = :chatId)")
+    // Finished rows still contribute to the current batch's totals. Keep them until
+    // the remaining transfers finish (or are cancelled), even if history is cleared.
+    @Query(
+        """DELETE FROM transfers
+            WHERE state IN ('COMPLETED', 'CANCELLED')
+              AND (:chatId IS NULL OR chatId IS NULL OR chatId = :chatId)
+              AND (state = 'CANCELLED' OR NOT EXISTS (
+                  SELECT 1 FROM (
+                      SELECT chatId, backupSessionId, MIN(createdAt) AS firstCreatedAt
+                        FROM transfers
+                       WHERE state IN ('QUEUED', 'RUNNING', 'PAUSED')
+                       GROUP BY chatId, backupSessionId
+                  ) waiting
+                   WHERE waiting.chatId IS transfers.chatId
+                     AND ((transfers.backupSessionId IS NOT NULL AND
+                           transfers.backupSessionId = waiting.backupSessionId)
+                          OR (transfers.backupSessionId IS NULL AND waiting.backupSessionId IS NULL
+                              AND (transfers.createdAt = waiting.firstCreatedAt OR
+                                   transfers.completedAt >= waiting.firstCreatedAt)))
+              ))"""
+    )
     suspend fun clearFinished(chatId: Long?)
 
     @Query(
@@ -216,11 +236,28 @@ interface TransferDao {
     )
     suspend fun cancelAll(now: Long, chatId: Long?): Int
 
+    // Count unfinished transfers for the label, but keep completed bytes in the current
+    // batch until it drains. Backup sessions have a durable ID; manual transfers share
+    // an enqueue window. Never include completed work from before the current window.
     @Query(
-        """SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS totalBytes,
-                  COALESCE(SUM(MIN(transferredBytes, sizeBytes)), 0) AS doneBytes
-             FROM transfers
-            WHERE state IN ('QUEUED', 'RUNNING') AND (:chatId IS NULL OR chatId IS NULL OR chatId = :chatId)"""
+        """WITH active AS (
+               SELECT chatId, backupSessionId, MIN(createdAt) AS firstCreatedAt
+                 FROM transfers
+                WHERE state IN ('QUEUED', 'RUNNING')
+                  AND (:chatId IS NULL OR chatId IS NULL OR chatId = :chatId)
+                GROUP BY chatId, backupSessionId
+           )
+           SELECT COALESCE(SUM(CASE WHEN t.state IN ('QUEUED', 'RUNNING') THEN 1 ELSE 0 END), 0) AS count,
+                  COALESCE(SUM(t.sizeBytes), 0) AS totalBytes,
+                  COALESCE(SUM(CASE WHEN t.state = 'COMPLETED' THEN t.sizeBytes
+                                    WHEN t.state = 'FAILED' THEN 0
+                                    ELSE MIN(t.transferredBytes, t.sizeBytes) END), 0) AS doneBytes
+             FROM active a CROSS JOIN transfers t
+            WHERE t.chatId IS a.chatId AND t.backupSessionId IS a.backupSessionId
+              AND (t.state IN ('QUEUED', 'RUNNING') OR
+                   (t.state IN ('COMPLETED', 'PAUSED', 'FAILED') AND
+                    (t.backupSessionId IS NOT NULL OR t.createdAt = a.firstCreatedAt OR
+                     (t.state = 'COMPLETED' AND t.completedAt >= a.firstCreatedAt))))"""
     )
     fun observeActiveTotals(chatId: Long?): Flow<TransferTotals>
 

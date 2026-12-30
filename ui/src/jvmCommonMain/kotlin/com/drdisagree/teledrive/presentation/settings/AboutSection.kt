@@ -18,6 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,10 +44,15 @@ import com.drdisagree.teledrive.resources.about_update_ready
 import com.drdisagree.teledrive.resources.about_version
 import com.drdisagree.teledrive.resources.app_name
 import com.drdisagree.teledrive.core.update.AppLinks
+import com.drdisagree.teledrive.core.update.UpdateNotices
 import com.drdisagree.teledrive.presentation.platform.LocalAppIcon
+import com.drdisagree.teledrive.presentation.platform.LocalAppUpdateInstaller
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.components.UpdateDialog
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -53,6 +60,15 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val urlOpener = LocalUrlOpener.current
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val checking = updateState is UpdateState.Checking
+    val installer = LocalAppUpdateInstaller.current
+    val notices = koinInject<UpdateNotices>()
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(updateState, installer) {
+        if (installer != null && updateState is UpdateState.Available) {
+            notices.post((updateState as UpdateState.Available).release)
+            viewModel.dismissUpdate()
+        }
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -100,7 +116,18 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                     UpdateState.Checking -> stringResource(Res.string.about_checking)
                     UpdateState.Idle -> stringResource(Res.string.about_check_updates_summary)
                 },
-                onClick = { if (!checking) viewModel.checkForUpdates() },
+                onClick = {
+                    if (!checking) scope.launch {
+                        val pending = try {
+                            installer?.pendingRelease()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (pending != null) notices.post(pending) else viewModel.checkForUpdates()
+                    }
+                },
                 trailing = if (checking) {
                     { LoadingIndicator(modifier = Modifier.size(24.dp)) }
                 } else null
@@ -139,7 +166,7 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
         }
     }
 
-    (updateState as? UpdateState.Available)?.let { available ->
+    (updateState as? UpdateState.Available)?.takeIf { installer == null }?.let { available ->
         UpdateDialog(
             currentVersion = LocalAppVersion.current,
             onOpenUrl = urlOpener::open,

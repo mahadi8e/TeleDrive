@@ -214,6 +214,8 @@ class TransferRepositoryImpl(
         val availableBytes = storageInspector.availableBytes()
         var queued = 0
         var waiting = 0
+        // Keep all chunks of a manual enqueue in the same progress cohort.
+        val batchCreatedAt = System.currentTimeMillis()
 
         for (chunk in fileIds.chunked(SQL_BATCH)) enqueueLock.withLock {
             val alreadyQueued = transferDao.unfinishedFileIds(chunk).toSet()
@@ -221,7 +223,7 @@ class TransferRepositoryImpl(
             if (sessionId != null && alreadyQueued.isNotEmpty()) {
                 transferDao.adoptIntoSession(alreadyQueued.toList(), sessionId)
             }
-            val now = System.currentTimeMillis()
+            val now = batchCreatedAt
             val transfers = mutableListOf<TransferEntity>()
             for (fileId in chunk) {
                 if (fileId in alreadyQueued) continue
