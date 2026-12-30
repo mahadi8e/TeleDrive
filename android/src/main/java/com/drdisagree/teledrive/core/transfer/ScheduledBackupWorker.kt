@@ -31,10 +31,10 @@ class ScheduledBackupWorker(
 
         if (!backupRepository.canStartAutomaticBackup(BackupTrigger.SCHEDULED)) return Result.success()
         val started = telegramAuthRepository.startFromStoredCredentials()
-        // No stored credentials (logged out / never signed in) is not transient.
-        if (started is AppResult.Failure || started.getOrNull() != true) {
-            return Result.success()
+        if (started is AppResult.Failure) {
+            return if (shouldRetryAutomaticBackup(started.error, runAttemptCount)) Result.retry() else Result.success()
         }
+        if (started.getOrNull() != true) return Result.success()
 
         val ready = withTimeoutOrNull(AUTH_TIMEOUT_MS.milliseconds) {
             telegramAuthRepository.authState.first { it == TelegramAuthState.Ready }
@@ -43,10 +43,10 @@ class ScheduledBackupWorker(
             return if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
         }
 
-        return when (backupRepository.startBackup(BackupTrigger.SCHEDULED)) {
+        return when (val result = backupRepository.startBackup(BackupTrigger.SCHEDULED)) {
             is AppResult.Success -> Result.success()
             is AppResult.Failure ->
-                if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
+                if (shouldRetryAutomaticBackup(result.error, runAttemptCount)) Result.retry() else Result.success()
         }
     }
 

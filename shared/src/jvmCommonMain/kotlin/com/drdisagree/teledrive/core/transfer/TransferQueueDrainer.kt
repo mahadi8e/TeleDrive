@@ -20,6 +20,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -55,63 +58,90 @@ class TransferQueueDrainer(
 
         try {
             coroutineScope {
-                List(MAX_CONCURRENCY) { slot ->
-                    launch {
-                        while (true) {
-                            if (isStopped()) {
-                                interrupted = true
-                                return@launch
-                            }
-                            val prefs = settingsRepository.preferences.first()
-                            if (slot >= concurrencyOf(prefs)) {
-                                if (!awaitSlot(slot)) return@launch
-                                continue
-                            }
-                            val status = networkMonitor.currentStatus()
-                            val blocked = status == NetworkStatus.UNAVAILABLE ||
-                                    (status == NetworkStatus.METERED &&
-                                            !prefs.allowMeteredTransfers)
-                            if (blocked) {
-                                interrupted = true
-                                return@launch
-                            }
-                            val hold = BackupGate.hold(prefs, status, powerMonitor.isCharging())
-                            val next = claimNextQueued(includeBackups = hold == null, prefs = prefs)
-                            if (next == null) {
-                                if (needsResume(prefs, hold != null)) {
+                // Observe constraints only while the drainer is active.
+                val holdObserver = launch {
+                    combine(settingsRepository.preferences, networkMonitor.status, powerMonitor.charging) {
+                        prefs, network, charging -> backupTransferHeld(prefs, network, charging)
+                    }.distinctUntilChanged().collect { held ->
+                        if (held) claimLock.withLock {
+                            for ((id, type) in executing) {
+                                if (type == TransferType.BACKUP && transferDao.requeueRunningBackup(id) > 0) {
                                     backupsHeld = true
-                                }
-                                if (othersBusy()) {
-                                    delay(IDLE_POLL_MS.milliseconds)
-                                    continue
-                                }
-                                return@launch
-                            }
-                            try {
-                                runTransfer(next, prefs.transferRetryCount, onTerminalFailure)
-                            } finally {
-                                withContext(NonCancellable) {
-                                    claimLock.withLock { executing.remove(next) }
                                 }
                             }
                         }
                     }
-                }.joinAll()
+                }
+                try {
+                    List(MAX_CONCURRENCY) { slot ->
+                        launch {
+                            while (true) {
+                                if (isStopped()) {
+                                    interrupted = true
+                                    return@launch
+                                }
+                                val prefs = settingsRepository.preferences.first()
+                                if (slot >= concurrencyOf(prefs)) {
+                                    if (!awaitSlot(slot)) return@launch
+                                    continue
+                                }
+                                val status = networkMonitor.currentStatus()
+                                val blocked = status == NetworkStatus.UNAVAILABLE ||
+                                        (status == NetworkStatus.METERED &&
+                                                !prefs.allowMeteredTransfers)
+                                if (blocked) {
+                                    interrupted = true
+                                    return@launch
+                                }
+                                val hold = BackupGate.hold(prefs, status, powerMonitor.isCharging())
+                                val next = claimNextQueued(includeBackups = hold == null, prefs = prefs)
+                                if (next == null) {
+                                    if (needsResume(prefs, hold != null)) {
+                                        backupsHeld = true
+                                    }
+                                    if (othersBusy()) {
+                                        delay(IDLE_POLL_MS.milliseconds)
+                                        continue
+                                    }
+                                    return@launch
+                                }
+                                try {
+                                    runTransfer(next, prefs.transferRetryCount, onTerminalFailure)
+                                } catch (e: CancellationException) {
+                                    withContext(NonCancellable) {
+                                        if (transferDao.requeueRunningBackup(next) > 0) backupsHeld = true
+                                    }
+                                    throw e
+                                } finally {
+                                    withContext(NonCancellable) {
+                                        claimLock.withLock { executing.remove(next) }
+                                    }
+                                }
+                            }
+                        }
+                    }.joinAll()
+                } finally {
+                    holdObserver.cancel()
+                }
             }
         } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                if (needsResume(settingsRepository.preferences.first(), true)) scheduleResume()
+            }
             throw e
         } catch (e: Throwable) {
             SafeLog.w(TAG, "Draining the transfer queue failed", e)
             interrupted = true
         }
-        if (backupsHeld) scheduleResume()
         if (interrupted) {
             withContext(NonCancellable) {
                 claimLock.withLock { executing.clear() }
                 transferDao.requeueRunning()
             }
+            if (needsResume(settingsRepository.preferences.first(), true)) scheduleResume()
             return TransferDrainResult.INTERRUPTED
         }
+        if (backupsHeld && needsResume(settingsRepository.preferences.first(), true)) scheduleResume()
         return TransferDrainResult.COMPLETED
     }
 
@@ -137,7 +167,7 @@ class TransferQueueDrainer(
 
     private suspend fun scheduleResume() {
         val prefs = settingsRepository.preferences.first()
-        backupResumeScheduler.resumeWhen(prefs.backupChargingOnly, prefs.backupWifiOnly)
+        backupResumeScheduler.resumeWhen(prefs.backupChargingOnly, prefs.backupWifiOnly || !prefs.allowMeteredTransfers)
     }
 
     private fun concurrencyOf(prefs: UserPreferences): Int =
@@ -210,7 +240,14 @@ class TransferQueueDrainer(
         while (true) {
             val current = transferDao.byId(transferId) ?: return
             if (current.state != TransferState.RUNNING) return
-            if (consentHeld(current, settingsRepository.preferences.first())) {
+            val prefs = settingsRepository.preferences.first()
+            if (current.type == TransferType.BACKUP &&
+                backupTransferHeld(prefs, networkMonitor.currentStatus(), powerMonitor.isCharging())
+            ) {
+                transferDao.requeueRunningBackup(transferId)
+                return
+            }
+            if (consentHeld(current, prefs)) {
                 // Auto/instant backup was turned off after this row was
                 // claimed or while it backed off: park it back in the queue
                 // untouched instead of uploading.
@@ -246,6 +283,7 @@ class TransferQueueDrainer(
                 }
 
                 is TransferOutcome.Failed -> {
+                    if (transferDao.byId(transferId)?.state != TransferState.RUNNING) return
                     attempt++
                     if (attempt > maxRetries) {
                         withContext(NonCancellable) {
@@ -294,3 +332,9 @@ class TransferQueueDrainer(
         const val MAX_BACKOFF_SECONDS = 300
     }
 }
+
+/** A live backup must stop for both backup-specific and global network restrictions. */
+internal fun backupTransferHeld(prefs: UserPreferences, network: NetworkStatus, charging: Boolean): Boolean =
+    network == NetworkStatus.UNAVAILABLE ||
+            (network == NetworkStatus.METERED && !prefs.allowMeteredTransfers) ||
+            BackupGate.hold(prefs, network, charging) != null

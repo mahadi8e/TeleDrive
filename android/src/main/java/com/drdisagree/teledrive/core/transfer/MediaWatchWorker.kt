@@ -39,7 +39,10 @@ class MediaWatchWorker(
 
         if (!backupRepository.canStartAutomaticBackup(BackupTrigger.AUTOMATIC)) return Result.success()
         val started = telegramAuthRepository.startFromStoredCredentials()
-        if (started is AppResult.Failure || started.getOrNull() != true) return Result.success()
+        if (started is AppResult.Failure) {
+            return if (shouldRetryAutomaticBackup(started.error, runAttemptCount)) Result.retry() else Result.success()
+        }
+        if (started.getOrNull() != true) return Result.success()
 
         val ready = withTimeoutOrNull(AUTH_TIMEOUT_MS.milliseconds) {
             telegramAuthRepository.authState.first { it == TelegramAuthState.Ready }
@@ -49,7 +52,10 @@ class MediaWatchWorker(
             return if (runAttemptCount >= MAX_ATTEMPTS) Result.success() else Result.retry()
         }
 
-        backupRepository.startBackup(BackupTrigger.AUTOMATIC)
+        val result = backupRepository.startBackup(BackupTrigger.AUTOMATIC)
+        if (result is AppResult.Failure && shouldRetryAutomaticBackup(result.error, runAttemptCount)) {
+            return Result.retry()
+        }
         SafeLog.d(TAG, "Instant backup scan finished")
 
         return Result.success()

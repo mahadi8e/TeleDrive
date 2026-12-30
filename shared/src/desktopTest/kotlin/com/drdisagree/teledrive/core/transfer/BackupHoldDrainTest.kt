@@ -171,6 +171,23 @@ class BackupHoldDrainTest {
         }
 
     @Test
+    fun individualBackupRequeueDoesNotChangeManualOrCompletedTransfers() = runBlocking {
+        queue("backup", TransferType.BACKUP)
+        queue("upload", TransferType.UPLOAD)
+        queue("done", TransferType.BACKUP)
+        transfers.setState("backup", TransferState.RUNNING, 2)
+        transfers.setState("upload", TransferState.RUNNING, 2)
+        transfers.setState("done", TransferState.COMPLETED, 2)
+
+        assertEquals(1, transfers.requeueRunningBackup("backup"))
+        assertEquals(0, transfers.requeueRunningBackup("upload"))
+        assertEquals(0, transfers.requeueRunningBackup("done"))
+        assertEquals(TransferState.QUEUED, transfers.byId("backup")!!.state)
+        assertEquals(TransferState.RUNNING, transfers.byId("upload")!!.state)
+        assertEquals(TransferState.COMPLETED, transfers.byId("done")!!.state)
+    }
+
+    @Test
     fun `queued automatic backup is held after auto backup is turned off`() = runBlocking {
         database.backupDao().upsertSession(
             BackupSessionEntity(

@@ -180,6 +180,12 @@ interface TransferDao {
     )
     suspend fun requeueRunningBackups(): Int
 
+    @Query(
+        """UPDATE transfers SET state = 'QUEUED', telegramFileId = NULL
+           WHERE id = :id AND state = 'RUNNING' AND type = 'BACKUP'"""
+    )
+    suspend fun requeueRunningBackup(id: String): Int
+
     @Query("SELECT * FROM transfers WHERE type = 'BACKUP' AND state IN ('QUEUED', 'PAUSED') AND chatId = :chatId")
     suspend fun waitingBackups(chatId: Long): List<TransferEntity>
 

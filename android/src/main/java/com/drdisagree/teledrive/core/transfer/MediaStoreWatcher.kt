@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * The WorkManager trigger covers the background but the system can hold it for minutes; this
@@ -46,6 +47,7 @@ class MediaStoreWatcher(
     fun refreshAccess() = accessChanges.update { it + 1 }
 
     private var pending: Job? = null
+    private val scanLock = Mutex()
     private var registered = false
     private var lastScanAt = 0L
 
@@ -54,7 +56,8 @@ class MediaStoreWatcher(
             pending?.cancel()
             pending = scope.launch {
                 delay(SETTLE_MS)
-                scanIfEnabled()
+                // The debounce job can be cancelled by the next media event; an active scan cannot.
+                scope.launch { scanIfEnabled() }
             }
         }
     }
@@ -110,17 +113,20 @@ class MediaStoreWatcher(
     }
 
     private suspend fun scanIfEnabled() {
-        val prefs = settingsRepository.preferences.first()
-        if (!prefs.onboardingComplete || !prefs.autoBackupEnabled ||
-            !prefs.instantBackupEnabled
-        ) {
-            return
+        if (!scanLock.tryLock()) return
+        try {
+            val prefs = settingsRepository.preferences.first()
+            if (!prefs.onboardingComplete || !prefs.autoBackupEnabled ||
+                !prefs.instantBackupEnabled
+            ) return
+            val now = System.currentTimeMillis()
+            if (now - lastScanAt < MIN_SCAN_INTERVAL_MS) return
+            if (!backupRepository.value.canStartAutomaticBackup(BackupTrigger.AUTOMATIC)) return
+            lastScanAt = now
+            backupRepository.value.startBackup(BackupTrigger.AUTOMATIC)
+        } finally {
+            scanLock.unlock()
         }
-        val now = System.currentTimeMillis()
-        if (now - lastScanAt < MIN_SCAN_INTERVAL_MS) return
-        if (!backupRepository.value.canStartAutomaticBackup(BackupTrigger.AUTOMATIC)) return
-        lastScanAt = now
-        backupRepository.value.startBackup(BackupTrigger.AUTOMATIC)
     }
 
     private companion object {
