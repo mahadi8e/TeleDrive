@@ -564,6 +564,12 @@
     <string name="player_pause">Pause</string>
     <string name="player_play">Play</string>
     <string name="player_playback_failed">Playback failed</string>
+    <string name="player_audio_queue">Queue</string>
+    <string name="player_queue_now_playing">Now playing</string>
+    <string name="player_queue_up_next">Up next</string>
+    <string name="player_queue_empty">No more tracks in the queue</string>
+    <string name="player_queue_shuffled">Shuffle on</string>
+    <string name="player_queue_repeat_one">This track will repeat</string>
     <string name="player_previous_audio">Previous audio</string>
     <string name="player_next_audio">Next audio</string>
     <string name="player_shuffle_on">Turn shuffle on</string>

@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.presentation.preview.player
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forward10
@@ -11,6 +12,8 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -18,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -31,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.drdisagree.teledrive.presentation.components.IconTooltip
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.player_audio_queue
+import com.drdisagree.teledrive.resources.player_shuffle_on
+import com.drdisagree.teledrive.resources.player_shuffle_off
 import com.drdisagree.teledrive.resources.player_previous_audio
 import com.drdisagree.teledrive.resources.player_next_audio
 import com.drdisagree.teledrive.resources.player_pause
@@ -52,14 +59,30 @@ internal fun TransportRow(
     audioQueue: Boolean = false,
     hasPrevious: Boolean = false,
     hasNext: Boolean = false,
+    shuffle: Boolean = false,
+    onShowQueue: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = if (audioQueue) modifier.fillMaxWidth() else modifier,
+            horizontalArrangement = if (audioQueue) Arrangement.SpaceEvenly else Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (audioQueue) {
+                val shuffleLabel = stringResource(if (shuffle) Res.string.player_shuffle_off else Res.string.player_shuffle_on)
+                IconTooltip(label = shuffleLabel) {
+                    IconButton(
+                        enabled = player.isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE),
+                        onClick = { onInteraction(); player.shuffleModeEnabled = !shuffle },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = if (shuffle) MaterialTheme.colorScheme.primary else playerContentColor()
+                        )
+                    ) {
+                        Icon(Icons.Filled.Shuffle, contentDescription = shuffleLabel)
+                    }
+                }
+            }
             if (audioQueue) IconTooltip(label = stringResource(Res.string.player_previous_audio)) {
                 IconButton(
                     enabled = hasPrevious && player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM),
@@ -86,7 +109,7 @@ internal fun TransportRow(
             }
             val playLabel = when {
                 ended -> stringResource(Res.string.player_replay)
-                playing -> stringResource(Res.string.player_pause)
+                playing || (audioQueue && waiting && player.playWhenReady) -> stringResource(Res.string.player_pause)
                 else -> stringResource(Res.string.player_play)
             }
             IconTooltip(label = playLabel) {
@@ -99,7 +122,7 @@ internal fun TransportRow(
                                 player.play()
                             }
 
-                            player.isPlaying -> player.pause()
+                            player.isPlaying || (audioQueue && player.playWhenReady) -> player.pause()
                             else -> player.play()
                         }
                     },
@@ -158,6 +181,16 @@ internal fun TransportRow(
                         Icons.Filled.Forward10,
                         contentDescription = stringResource(Res.string.preview_forward_10_seconds)
                     )
+                }
+            }
+            if (audioQueue) {
+                val queueLabel = stringResource(Res.string.player_audio_queue)
+                IconTooltip(label = queueLabel) {
+                    IconButton(
+                        onClick = { onInteraction(); onShowQueue() }
+                    ) {
+                        Icon(Icons.Filled.QueueMusic, contentDescription = queueLabel)
+                    }
                 }
             }
         }

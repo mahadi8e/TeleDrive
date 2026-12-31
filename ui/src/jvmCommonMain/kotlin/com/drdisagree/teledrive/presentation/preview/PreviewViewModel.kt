@@ -104,7 +104,8 @@ class PreviewViewModel(
             val byId = fileRepository.getFiles(batch).associateBy { it.id }
             batch.mapNotNull(byId::get)
         }
-        return audioQueueFiles(selected, ordered)
+        val canStream = settingsRepository.preferences.first().streamBeforeDownload
+        return audioQueueFiles(selected, if (canStream) ordered else ordered.filter { it.hasLocalCopy })
     }
 
     init {

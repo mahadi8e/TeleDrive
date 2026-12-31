@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SubtitlesOff
@@ -66,8 +65,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import com.drdisagree.teledrive.resources.Res
-import com.drdisagree.teledrive.resources.player_shuffle_on
-import com.drdisagree.teledrive.resources.player_shuffle_off
 import com.drdisagree.teledrive.resources.player_repeat_all
 import com.drdisagree.teledrive.resources.player_audio_track
 import com.drdisagree.teledrive.resources.player_fewer_controls
@@ -89,6 +86,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import com.drdisagree.teledrive.presentation.preview.player.TransportRow
+import com.drdisagree.teledrive.presentation.preview.player.AudioQueueSheet
 import com.drdisagree.teledrive.presentation.preview.player.ExtraControl
 import com.drdisagree.teledrive.presentation.preview.player.ControlButton
 import com.drdisagree.teledrive.presentation.preview.player.LocalOverVideo
@@ -138,6 +136,7 @@ fun PlayerControls(
     var showSpeeds by remember { mutableStateOf(false) }
     var showAudioTracks by remember { mutableStateOf(false) }
     var showTextTracks by remember { mutableStateOf(false) }
+    var showQueue by remember(player) { mutableStateOf(false) }
 
     val activity = LocalActivity.current
     var rotation by remember(activity) {
@@ -328,18 +327,6 @@ fun PlayerControls(
                                     }
                                 )
                             }
-                            if (audioOnly) {
-                                ControlButton(
-                                    icon = Icons.Filled.Shuffle,
-                                    description = stringResource(if (shuffle) Res.string.player_shuffle_off else Res.string.player_shuffle_on),
-                                    active = shuffle,
-                                    enabled = player.isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE),
-                                    onClick = {
-                                        onInteraction()
-                                        player.shuffleModeEnabled = !shuffle
-                                    }
-                                )
-                            }
                             ExtraControl(expanded || audioOnly) {
                                 ControlButton(
                                     icon = if (repeatOne) {
@@ -450,6 +437,8 @@ fun PlayerControls(
                         audioQueue = true,
                         hasPrevious = hasPrevious,
                         hasNext = hasNext,
+                        shuffle = shuffle,
+                        onShowQueue = { showQueue = true },
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .padding(bottom = 8.dp)
@@ -510,6 +499,9 @@ fun PlayerControls(
       }
     }
 
+    if (showQueue && visible && audioOnly) {
+        AudioQueueSheet(player = player, onDismiss = { showQueue = false })
+    }
     if (showSpeeds) {
         ModalBottomSheet(onDismissRequest = { showSpeeds = false }) {
             FocusRingHost {

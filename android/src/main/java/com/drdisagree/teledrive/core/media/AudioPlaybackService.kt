@@ -13,6 +13,8 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ShuffleOrder
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.drdisagree.teledrive.core.security.AppLockManager
@@ -21,6 +23,8 @@ import com.drdisagree.teledrive.data.repository.ActiveChannel
 import com.drdisagree.teledrive.domain.repository.TelegramAuthRepository
 import com.drdisagree.teledrive.domain.repository.PlaybackPositionRepository
 import com.drdisagree.teledrive.domain.model.FileCategory
+import com.drdisagree.teledrive.domain.model.AudioPlaybackOrder
+import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
 import com.drdisagree.teledrive.domain.repository.FileRepository
@@ -56,7 +60,9 @@ class AudioPlaybackService : MediaSessionService() {
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true))
             .setMediaSourceFactory(DefaultMediaSourceFactory(factory))
-            .setLoadControl(DefaultLoadControl.Builder().setTargetBufferBytes(8 * 1024 * 1024).build())
+            .setLoadControl(DefaultLoadControl.Builder()
+                .setTargetBufferBytes(AUDIO_BUFFER_BYTES)
+                .build())
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -73,7 +79,47 @@ class AudioPlaybackService : MediaSessionService() {
                 positions.save(id, player.currentPosition, duration)
             }
         }
+        var newQueuePending = false
+        var preloading = false
+        fun planShuffle() {
+            if (!player.shuffleModeEnabled || player.mediaItemCount == 0) return
+            val order = AudioPlaybackOrder.shuffledIndices(
+                player.mediaItemCount, player.currentMediaItemIndex
+            )
+            player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order, Random.nextLong()))
+        }
+        fun refreshPreloading() {
+            val active = player.playbackState == Player.STATE_READY ||
+                player.playbackState == Player.STATE_BUFFERING
+            val shouldPreload = AudioPlaybackOrder.shouldPreload(
+                player.playWhenReady, active, player.repeatMode == Player.REPEAT_MODE_ONE,
+                player.mediaItemCount > 1 && player.hasNextMediaItem()
+            )
+            if (shouldPreload == preloading) return
+            preloading = shouldPreload
+            // Media3 gives current playback priority; only the next item is buffered ahead.
+            // This shares the real queue/stream and never creates an exported audio file.
+            player.setPreloadConfiguration(if (shouldPreload)
+                ExoPlayer.PreloadConfiguration(NEXT_AUDIO_PRELOAD_US)
+            else ExoPlayer.PreloadConfiguration.DEFAULT)
+        }
         player.addListener(object : Player.Listener {
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                if (shuffleModeEnabled) planShuffle()
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (newQueuePending && reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED &&
+                    !timeline.isEmpty) {
+                    newQueuePending = false
+                    planShuffle()
+                }
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                refreshPreloading()
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!isPlaying) savePosition()
             }
@@ -104,6 +150,7 @@ class AudioPlaybackService : MediaSessionService() {
                     if (controller.packageName != packageName || appLock.locked.value) {
                         return Futures.immediateFailedFuture(SecurityException("Audio queue not allowed"))
                     }
+                    newQueuePending = mediaItems.isNotEmpty()
                     return Futures.immediateFuture(mediaItems.map { item ->
                         item.buildUpon().setUri(QueuedAudioDataSource.uri(item.mediaId)).build()
                     })
@@ -128,6 +175,11 @@ class AudioPlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         session.takeUnless { appLock.locked.value }
+
+    companion object {
+        private const val AUDIO_BUFFER_BYTES = 12 * 1024 * 1024
+        private const val NEXT_AUDIO_PRELOAD_US = 20_000_000L
+    }
 
     override fun onDestroy() {
         scope.cancel()
