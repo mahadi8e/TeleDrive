@@ -10,6 +10,10 @@ import com.drdisagree.teledrive.presentation.components.glass.GlassToolbarItem
 import com.drdisagree.teledrive.presentation.components.glass.GlassDropdownMenu
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.CompositionLocalProvider
+import android.Manifest
+import android.content.ClipData
+import android.content.pm.PackageManager
+import android.os.Build
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -77,11 +81,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.media.StreamingService
@@ -125,10 +131,13 @@ import com.drdisagree.teledrive.resources.preview_copy_image_failed
 import com.drdisagree.teledrive.resources.preview_image_copied
 import com.drdisagree.teledrive.resources.preview_open_with
 import com.drdisagree.teledrive.resources.preview_share_copy
+import com.drdisagree.teledrive.resources.preview_share_failed
 import com.drdisagree.teledrive.resources.preview_stream_failed
 import com.drdisagree.teledrive.resources.preview_unarchive
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -160,12 +169,26 @@ fun PreviewScreen(
     val copyFailedMessage = stringResource(Res.string.preview_copy_image_failed)
     val streamFailedMessage = stringResource(Res.string.preview_stream_failed)
     val shareChooserTitle = stringResource(Res.string.preview_share_chooser_title)
+    val shareFailedMessage = stringResource(Res.string.preview_share_failed)
     val openWithTitle = stringResource(Res.string.preview_open_with)
     val dataSourceFactory = koinInject<TelegramDataSourceFactory>()
 
     var renameTarget by remember { mutableStateOf<DriveFile?>(null) }
     var deleteTarget by remember { mutableStateOf<DriveFile?>(null) }
     var showOverflow by remember { mutableStateOf(false) }
+
+    var pendingAudioShare by remember { mutableStateOf<DriveFile?>(null) }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val target = pendingAudioShare
+        pendingAudioShare = null
+        if (target != null) playScope.launch {
+            if (!granted || !shareFile(context, target, shareChooserTitle)) {
+                Toast.makeText(context, shareFailedMessage, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     val deleteConsentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -515,7 +538,19 @@ fun PreviewScreen(
                                                         text = { Text(stringResource(Res.string.preview_share_copy)) },
                                                         onClick = {
                                                             showOverflow = false
-                                                            shareFile(context, currentFile, shareChooserTitle)
+                                                            val target = currentFile
+                                                            playScope.launch {
+                                                                if (shareFile(context, target, shareChooserTitle)) return@launch
+                                                                if (target.category == FileCategory.AUDIO &&
+                                                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                                    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED
+                                                                ) {
+                                                                    pendingAudioShare = target
+                                                                    audioPermissionLauncher.launch(Manifest.permission.READ_MEDIA_AUDIO)
+                                                                } else {
+                                                                    Toast.makeText(context, shareFailedMessage, Toast.LENGTH_SHORT).show()
+                                                                }
+                                                            }
                                                         }
                                                     )
                                                 }
@@ -641,7 +676,7 @@ private suspend fun playInAnotherApp(
     file: DriveFile,
     viewModel: PreviewViewModel
 ): PlayFailure? {
-    val local = file.localPath?.let(::File)?.takeIf { it.isFile }
+    val local = readableLocalFile(file)
     val uri = if (local != null) {
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", local)
     } else {
@@ -660,22 +695,28 @@ private suspend fun playInAnotherApp(
     }
 }
 
-private fun shareFile(context: Context, file: DriveFile, chooserTitle: String) {
-    val localPath = file.localPath ?: return
-    val uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        File(localPath)
-    )
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = file.mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+private suspend fun readableLocalFile(file: DriveFile): File? = withContext(Dispatchers.IO) {
+    file.localPath?.let(::File)?.takeIf { candidate ->
+        runCatching {
+            candidate.isFile && candidate.inputStream().use { it.read(); true }
+        }.getOrDefault(false)
     }
-    context.startActivity(
-        Intent.createChooser(
-            intent,
-            chooserTitle
+}
+
+private suspend fun shareFile(context: Context, file: DriveFile, chooserTitle: String): Boolean {
+    val local = readableLocalFile(file) ?: return false
+    return runCatching {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            local
         )
-    )
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = file.mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri("File", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, chooserTitle))
+    }.onFailure { SafeLog.w("PreviewShareFailed", "Could not share local file", it) }.isSuccess
 }
