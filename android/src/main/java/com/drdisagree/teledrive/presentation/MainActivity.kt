@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.drdisagree.teledrive.core.common.AppNotifications
+import com.drdisagree.teledrive.core.update.UpdateChecker
+import com.drdisagree.teledrive.core.update.UpdateNotificationDispatcher
 import com.drdisagree.teledrive.core.files.PendingShare
 import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.security.SensitiveScreens
@@ -43,10 +45,15 @@ class MainActivity : FragmentActivity() {
 
     private val settingsRepository: SettingsRepository by inject()
     private val mediaStoreWatcher: MediaStoreWatcher by inject()
+    private val updateChecker: UpdateChecker by inject()
+    private val updateNotificationDispatcher: UpdateNotificationDispatcher by inject()
 
     override fun onResume() {
         super.onResume()
         mediaStoreWatcher.refreshAccess()
+        lifecycleScope.launch {
+            updateNotificationDispatcher.notifyIfNeeded(updateChecker.availableRelease.value)
+        }
     }
     private val pipController: PipController by inject()
 

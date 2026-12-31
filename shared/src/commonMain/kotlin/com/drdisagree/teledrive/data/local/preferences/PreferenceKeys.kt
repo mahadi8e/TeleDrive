@@ -60,6 +60,7 @@ object PreferenceKeys {
     val SHOW_RECENT_FILES = booleanPreferencesKey("show_recent_files")
     val LINK_PREVIEWS = booleanPreferencesKey("link_previews")
     val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
+    val UPDATE_NOTIFICATIONS_ENABLED = booleanPreferencesKey("update_notifications_enabled")
     val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")
     val NOTIFIED_UPDATE_VERSION = stringPreferencesKey("notified_update_version")
     val SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")

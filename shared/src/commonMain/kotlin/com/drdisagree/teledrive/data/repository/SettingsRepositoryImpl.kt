@@ -146,6 +146,8 @@ class SettingsRepositoryImpl(
             linkPreviews = this[PreferenceKeys.LINK_PREVIEWS] ?: defaults.linkPreviews,
             updateCheckEnabled = this[PreferenceKeys.UPDATE_CHECK_ENABLED]
                 ?: defaults.updateCheckEnabled,
+            updateNotificationsEnabled = this[PreferenceKeys.UPDATE_NOTIFICATIONS_ENABLED]
+                ?: defaults.updateNotificationsEnabled,
             lastUpdateCheckAt = this[PreferenceKeys.LAST_UPDATE_CHECK_AT]
                 ?: defaults.lastUpdateCheckAt,
             notifiedUpdateVersion = this[PreferenceKeys.NOTIFIED_UPDATE_VERSION]
@@ -263,6 +265,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.SHOW_RECENT_FILES] = prefs.showRecentFiles
         this[PreferenceKeys.LINK_PREVIEWS] = prefs.linkPreviews
         this[PreferenceKeys.UPDATE_CHECK_ENABLED] = prefs.updateCheckEnabled
+        this[PreferenceKeys.UPDATE_NOTIFICATIONS_ENABLED] = prefs.updateNotificationsEnabled
         this[PreferenceKeys.LAST_UPDATE_CHECK_AT] = prefs.lastUpdateCheckAt
         this[PreferenceKeys.NOTIFIED_UPDATE_VERSION] = prefs.notifiedUpdateVersion
         this[PreferenceKeys.SKIPPED_UPDATE_VERSION] = prefs.skippedUpdateVersion

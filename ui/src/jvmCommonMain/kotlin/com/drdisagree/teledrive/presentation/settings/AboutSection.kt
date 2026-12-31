@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -46,6 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.about_auto_check
 import com.drdisagree.teledrive.resources.about_auto_check_summary
+import com.drdisagree.teledrive.resources.about_update_notifications
+import com.drdisagree.teledrive.resources.about_update_notifications_summary
+import com.drdisagree.teledrive.core.permissions.AppPermission
 import com.drdisagree.teledrive.resources.about_check_updates
 import com.drdisagree.teledrive.resources.about_check_updates_summary
 import com.drdisagree.teledrive.resources.about_checking
@@ -86,6 +90,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalAppIcon
 import com.drdisagree.teledrive.presentation.platform.LocalAppUpdateInstaller
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
+import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.components.UpdateDialog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -101,6 +106,7 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val checking = updateState is UpdateState.Checking
     val installer = LocalAppUpdateInstaller.current
+    val permissionRequester = if (installer != null) LocalPermissionRequester.current else null
     val checker = koinInject<UpdateChecker>()
     val available by checker.availableRelease.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -290,6 +296,18 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 checked = state.preferences.updateCheckEnabled,
                 onChange = { value ->
                     viewModel.update { it.copy(updateCheckEnabled = value) }
+                }
+            )
+        }
+        add(visible = installer != null) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.about_update_notifications),
+                icon = Icons.Filled.Notifications,
+                subtitle = stringResource(Res.string.about_update_notifications_summary),
+                checked = state.preferences.updateNotificationsEnabled,
+                onChange = { value ->
+                    viewModel.update { it.copy(updateNotificationsEnabled = value) }
+                    if (value) permissionRequester?.request(listOf(AppPermission.NOTIFICATIONS)) {}
                 }
             )
         }

@@ -993,6 +993,8 @@
     <!-- About -->
     <string name="about_auto_check">Check automatically</string>
     <string name="about_auto_check_summary">Looks for a new release once a day</string>
+    <string name="about_update_notifications">Update notifications</string>
+    <string name="about_update_notifications_summary">Notify once per new version when automatic checks are on</string>
     <string name="about_check_updates">Check for updates</string>
     <string name="about_check_updates_summary">Compares this build with the latest release</string>
     <string name="about_checking">Checking…</string>

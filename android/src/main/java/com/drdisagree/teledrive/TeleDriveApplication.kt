@@ -6,6 +6,9 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.drdisagree.teledrive.core.common.AppNotifications
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.update.UpdateChecker
+import com.drdisagree.teledrive.core.update.UpdateNotificationDispatcher
+import com.drdisagree.teledrive.core.update.canPostUpdateNotifications
 import com.drdisagree.teledrive.core.logging.DebugLogController
 import com.drdisagree.teledrive.core.proxy.ProxyFailover
 import com.drdisagree.teledrive.core.telegram.ForegroundReconnector
@@ -23,6 +26,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
@@ -34,6 +40,8 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
     private val imageLoader: ImageLoader by inject()
 
     private val appNotifications: AppNotifications by inject()
+    private val updateChecker: UpdateChecker by inject()
+    private val updateNotificationDispatcher: UpdateNotificationDispatcher by inject()
 
     private val maintenanceScheduler: MaintenanceScheduler by inject()
 
@@ -70,6 +78,14 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
             modules(appModules)
         }
         appNotifications.createChannels()
+        // React to successful foreground checks without making additional network requests.
+        applicationScope.launch {
+            combine(
+                updateChecker.availableRelease,
+                settingsRepository.preferences.map { it.canPostUpdateNotifications }.distinctUntilChanged()
+            ) { release, _ -> release }
+                .collect { release -> updateNotificationDispatcher.notifyIfNeeded(release) }
+        }
         mediaStoreWatcher.start()
         proxyFailover.start(applicationScope)
         ForegroundReconnector(
@@ -96,7 +112,7 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
                 wifiOnly = prefs.backupWifiOnly || !prefs.allowMeteredTransfers,
                 chargingOnly = prefs.backupChargingOnly,
                 instantBackup = prefs.instantBackupEnabled,
-                updateChecks = prefs.updateCheckEnabled
+                updateChecks = prefs.updateCheckEnabled && prefs.updateNotificationsEnabled
             )
         }
     }

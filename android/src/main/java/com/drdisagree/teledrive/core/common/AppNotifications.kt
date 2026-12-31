@@ -51,8 +51,12 @@ class AppNotifications(
     }
 
     @SuppressLint("MissingPermission")
-    fun notifyUpdate(title: String, message: String, version: String) {
-        if (!hasPermission()) return
+    fun notifyUpdate(title: String, message: String, version: String): Boolean {
+        val manager = NotificationManagerCompat.from(context)
+        if (!hasPermission() || !manager.areNotificationsEnabled()) return false
+        val channel = context.getSystemService(NotificationManager::class.java)
+            ?.getNotificationChannel(CHANNEL_UPDATES)
+        if (channel == null || channel.importance == NotificationManager.IMPORTANCE_NONE) return false
         val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -65,9 +69,13 @@ class AppNotifications(
             )
             .setAutoCancel(true)
             .build()
-        runCatching {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_UPDATE, notification)
-        }
+        return runCatching {
+            manager.notify(NOTIFICATION_ID_UPDATE, notification)
+        }.isSuccess
+    }
+
+    fun cancelUpdate() {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_UPDATE)
     }
 
     private fun skipIntent(version: String): PendingIntent {
@@ -124,7 +132,7 @@ class AppNotifications(
             NotificationChannel(
                 CHANNEL_UPDATES,
                 context.getString(R.string.notification_channel_updates),
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_DEFAULT
             ).apply { description = context.getString(R.string.notification_channel_updates_desc) }
         )
         manager.createNotificationChannel(

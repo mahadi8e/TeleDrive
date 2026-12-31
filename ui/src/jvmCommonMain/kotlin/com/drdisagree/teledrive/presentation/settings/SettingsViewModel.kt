@@ -159,8 +159,11 @@ class SettingsViewModel(
                 if (hold != null) transferRepository.requeueRunningBackups()
                 transferScheduler.kick(current.allowMeteredTransfers)
             }
-            if (current.updateCheckEnabled != previous.updateCheckEnabled) {
-                maintenanceScheduler.scheduleUpdateCheck(current.updateCheckEnabled)
+            if (current.updateCheckEnabled != previous.updateCheckEnabled ||
+                current.updateNotificationsEnabled != previous.updateNotificationsEnabled) {
+                maintenanceScheduler.scheduleUpdateCheck(
+                    current.updateCheckEnabled && current.updateNotificationsEnabled
+                )
             }
             backupRepository.syncActiveSessionWithSelection()
             if (current.scheduleKey() != previous.scheduleKey()) rescheduleWork()
@@ -197,7 +200,7 @@ class SettingsViewModel(
             wifiOnly = prefs.backupWifiOnly || !prefs.allowMeteredTransfers,
             chargingOnly = prefs.backupChargingOnly,
             instantBackup = prefs.instantBackupEnabled,
-            updateChecks = prefs.updateCheckEnabled
+            updateChecks = prefs.updateCheckEnabled && prefs.updateNotificationsEnabled
         )
     }
 
@@ -423,7 +426,6 @@ class SettingsViewModel(
                 _updateState.value = UpdateState.Idle
                 return@launch
             }
-            settingsRepository.update { it.copy(notifiedUpdateVersion = release?.version ?: "") }
             settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
             _updateState.value = if (release == null) {
                 _messages.tryEmit(UiText.Resource(Res.string.about_no_update))

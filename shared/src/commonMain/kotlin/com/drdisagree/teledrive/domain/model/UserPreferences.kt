@@ -81,7 +81,8 @@ data class UserPreferences(
 
     val proxyEnabled: Boolean = false,
     val activeProxyId: String = "",
-    val videoDoubleTapSeekSeconds: Int = VideoDoubleTapSeek.DEFAULT_SECONDS
+    val videoDoubleTapSeekSeconds: Int = VideoDoubleTapSeek.DEFAULT_SECONDS,
+    val updateNotificationsEnabled: Boolean = true
 )
 
 /** Legacy rows without a recorded origin need both automatic permissions. */
