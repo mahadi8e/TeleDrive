@@ -26,11 +26,14 @@ jobs:
           java-version: |
             25
             21
-      - name: Transfer progress regression tests
+      - name: Backup, update and playback regression tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :shared:desktopTest --tests '*TransferTotalsTest' --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest'
+            :shared:desktopTest --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
+            --tests '*AutomaticBackupSafetyTest' --tests '*BackupHoldDrainTest' --tests '*BackupScanTest' \
+            --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest' --tests '*WhatsNewNotesTest' \
+            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest'
       - name: Update download state tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
