@@ -10,6 +10,7 @@ if (.draft == false and .prerelease == false and (.tag_name | type == "string" a
       ($assets[0].size | type == "number" and . > 0 and . <= 524288000 and floor == .) and
       ($assets[0].digest | type == "string" and test("^sha256:[0-9a-fA-F]{64}$"))) then
     {tag_name: $release.tag_name, html_url: $page, draft: false, prerelease: false,
+     body: ($release.body // ""),
      assets: [$assets[0] | {name, browser_download_url, size, digest}]}
   else error("No valid official universal APK") end
 else error("Not a stable versioned release") end

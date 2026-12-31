@@ -1,12 +1,12 @@
-[**Download the universal Android APK**](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.10/TeleDrive-1.8.10-universal.apk) · [SHA-256](https://github.com/mahadi8e/TeleDrive/releases/download/v1.8.10/TeleDrive-1.8.10-universal.apk.sha256)
+## What's new
+- Show cumulative backup data and percentage for the active batch.
+- Keep automatic backup scans running when new media arrives.
+- Retry temporary backup failures with bounded retries.
+- Reduce memory use during backup scanning.
+- Hold and resume queued backups as charging and network requirements change.
+- Download updates directly from About with background progress; tap Update when ready.
+- View the latest changes in the in-app What's new panel.
+- Double-tap either side of a video to seek; choose 3–20 seconds in Playback settings (default: 10 seconds).
 
-One signed APK for Android 8+ (ARM64, ARMv7, x86 and x86_64).
-
-### What's new
-- More reliable update checks using lightweight public JSON feeds, with a fallback to the GitHub API.
-- New releases automatically refresh the update feeds.
-- Automatic update notifications and in-app background download and installation are retained.
-- Added regression tests for update feed validation and fallback.
-
-### Updating
-Install over your existing signed production app (1.8.3 or newer); do not uninstall. If your previous update checker cannot reach GitHub, download this APK manually once. Android may require permission to install apps from TeleDrive.
+## Updating
+Install over your existing signed production app (1.8.3 or newer); do not uninstall. If necessary, allow Android to install apps from TeleDrive. One universal APK supports Android 8+ (ARM64, ARMv7, x86, x86_64).

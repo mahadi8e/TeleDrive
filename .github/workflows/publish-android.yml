@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Fetch the matching unsigned build
         env:
@@ -38,8 +39,12 @@ jobs:
           run=$(jq -er .run "$meta")
           sha=$(jq -er .commit "$meta")
           [[ $run =~ ^[0-9]+$ && $sha =~ ^[a-f0-9]{40}$ ]]
-          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$sha" '
-            .head_sha == $sha and .head_branch == "main" and .conclusion == "success"
+          git merge-base --is-ancestor "$sha" HEAD
+          # Allow an already-tested branch build only after its exact commit is on main.
+          # Release metadata, README and publishing/feed configuration may differ; app source may not.
+          git diff --exit-code "$sha" HEAD -- . ':!.github/android-release/**' ':!.github/workflows/publish-android.yml' ':!.github/scripts/android-update-feed.jq' ':!README.md'
+          gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$sha" --arg repo "$GH_REPO" '
+            .head_sha == $sha and .head_repository.full_name == $repo and .conclusion == "success"
             and .path == ".github/workflows/android-apk.yml" and
             (.event == "push" or .event == "workflow_dispatch")'
           gh run download "$run" --name TeleDrive-Android-unsigned --dir "$RUNNER_TEMP/bundle"
@@ -106,9 +111,9 @@ jobs:
           # Publish the same minimal feed as a release asset. Clients use its stable
           # latest/download URL without consuming the public REST API quota.
           size=$(wc -c < "$apk")
-          jq -n --arg tag "$tag" --arg repo "$GH_REPO" --arg apk "$apk" --arg signed "$signed" --argjson size "$size" '
+          jq -n --arg tag "$tag" --arg repo "$GH_REPO" --arg apk "$apk" --arg signed "$signed" --argjson size "$size" --rawfile body "$notes" '
             {tag_name: $tag, html_url: ("https://github.com/" + $repo + "/releases/tag/" + $tag),
-             draft: false, prerelease: false,
+             draft: false, prerelease: false, body: $body,
              assets: [{name: $apk, browser_download_url: ("https://github.com/" + $repo + "/releases/download/" + $tag + "/" + $apk),
                        size: $size, digest: ("sha256:" + $signed)}]}' |
             jq -e -f "$GITHUB_WORKSPACE/.github/scripts/android-update-feed.jq" > update.json
