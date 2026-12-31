@@ -69,6 +69,7 @@ import com.drdisagree.teledrive.resources.about_whats_new
 import com.drdisagree.teledrive.resources.about_whats_new_summary
 import com.drdisagree.teledrive.resources.about_whats_new_empty
 import com.drdisagree.teledrive.resources.about_whats_new_close
+import com.drdisagree.teledrive.resources.about_whats_new_installed_notes
 import com.drdisagree.teledrive.resources.about_update_download_failed
 import com.drdisagree.teledrive.resources.about_update_install_failed
 import com.drdisagree.teledrive.resources.about_update_row_install_permission
@@ -76,6 +77,7 @@ import com.drdisagree.teledrive.core.update.AppLinks
 import com.drdisagree.teledrive.core.update.UpdateChecker
 import com.drdisagree.teledrive.core.update.AppRelease
 import com.drdisagree.teledrive.core.update.whatsNewNotes
+import com.drdisagree.teledrive.core.update.selectWhatsNewRelease
 import com.drdisagree.teledrive.presentation.common.MarkdownText
 import com.drdisagree.teledrive.presentation.platform.UpdateDownloadState
 import com.drdisagree.teledrive.presentation.platform.UpdateDownloadSnapshot
@@ -126,6 +128,13 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val release = pending?.let { saved ->
         available?.takeIf { it.androidApk == saved.androidApk } ?: saved
     } ?: available
+    val installedVersion = LocalAppVersion.current
+    val installedNotes = stringResource(Res.string.about_whats_new_installed_notes)
+    val whatsNewRelease = selectWhatsNewRelease(available, release, AppRelease(
+        version = installedVersion,
+        notes = installedNotes,
+        pageUrl = "${AppLinks.RELEASES}/tag/v$installedVersion"
+    ))
     val asset = release?.androidApk
     var snapshot by remember(asset) { mutableStateOf<UpdateDownloadSnapshot?>(null) }
     var busy by remember(asset) { mutableStateOf(false) }
@@ -265,11 +274,11 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 )
             }
         }
-        add(visible = installer != null && release != null && asset != null) {
+        add(visible = installer != null) {
             SettingsClickRow(
                 title = stringResource(Res.string.about_whats_new),
                 icon = Icons.Filled.Description,
-                subtitle = stringResource(Res.string.about_whats_new_summary, release?.version.orEmpty()),
+                subtitle = stringResource(Res.string.about_whats_new_summary, whatsNewRelease.version),
                 onClick = { showWhatsNew = true }
             )
         }
@@ -306,8 +315,8 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
         }
     }
 
-    if (showWhatsNew && release != null && installer != null) {
-        WhatsNewSheet(release, checker, onDismiss = { showWhatsNew = false })
+    if (showWhatsNew && installer != null) {
+        WhatsNewSheet(whatsNewRelease, checker, onDismiss = { showWhatsNew = false })
     }
 
     (updateState as? UpdateState.Available)?.takeIf { installer == null }?.let { available ->

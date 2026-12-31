@@ -10,13 +10,13 @@ Use a brief `## What's new` section. If publishing installation instructions, ke
 a separate `## Updating` section; technical verification metadata belongs after that and
 does not appear in the About changelog.
 
+The What's new row is always available on Android. When no update is known, it displays the
+installed build's bundled `about_whats_new_installed_notes` string from
+`ui/src/commonMain/composeResources/values/strings.xml` without network access.
+**Before every new Android build**, update that string to the new version's changes in Markdown;
+keep it consistent with the release notes (use escaped newlines in the XML resource).
+When an update is available, its notes take precedence over the installed notes.
+
 ## Next release draft
 
-- Show cumulative data and percentage for the active backup batch.
-- Keep automatic backup scans running when new media arrives.
-- Retry temporary backup failures with bounded retries.
-- Reduce memory use during backup scanning.
-- Hold and resume queued backups as charging and network requirements change.
-- Download and install updates directly from the About page, with background progress.
-- View the latest release's changes inside the app.
-- Double-tap either side of videos to seek, with a customizable 3–20 second interval (10 seconds by default).
+- What's new stays available in About, including offline.

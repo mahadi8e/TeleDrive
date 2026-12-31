@@ -9,3 +9,7 @@ fun whatsNewNotes(notes: String): String {
         .filterNot { changesHeading.matches(it.trim()) }
         .joinToString("\n").trim()
 }
+
+/** Keep the current changelog available even when no update is pending or the device is offline. */
+fun selectWhatsNewRelease(available: AppRelease?, pending: AppRelease?, installed: AppRelease): AppRelease =
+    available ?: pending ?: installed
