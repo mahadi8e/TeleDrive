@@ -69,31 +69,32 @@ object FileQueryBuilder {
 
     fun buildFavoritesAlbum(chatId: Long?, sortField: FileSortField): RoomRawQuery {
         val spec = FileQuerySpec(chatId = chatId, favoritesOnly = true, sortField = sortField)
-        val filters = filters(spec.copy(categories = listOf(FileCategory.IMAGE, FileCategory.VIDEO)))
+        val filters = filters(spec.copy(categories = FileCategory.galleryMediaCategories))
         val sql = """WITH RECURSIVE ${filters.trees.joinToString(", ")},
             media AS (
-                SELECT id, ${dateColumn(spec)} AS sortValue FROM files WHERE ${filters.where}
+                SELECT id, category, ${dateColumn(spec)} AS sortValue FROM files WHERE ${filters.where}
             )
             SELECT * FROM (
                 SELECT NULL AS folderId, NULL AS name, COUNT(*) AS itemCount,
                        MAX(sortValue) AS latestAt,
-                       (SELECT c.id FROM media c ORDER BY c.sortValue DESC, c.id LIMIT 1) AS coverFileId
+                       (SELECT c.id FROM media c WHERE c.category IN ('IMAGE', 'VIDEO')
+                        ORDER BY c.sortValue DESC, c.id LIMIT 1) AS coverFileId
                   FROM media
             ) WHERE itemCount > 0"""
         return raw(sql, filters.args)
     }
 
     private fun buildMediaAlbums(spec: FileQuerySpec): RoomRawQuery {
-        val filters = filters(spec.copy(categories = listOf(FileCategory.IMAGE, FileCategory.VIDEO)))
+        val filters = filters(spec.copy(categories = FileCategory.galleryMediaCategories))
         val scope = if (spec.chatId == null) " AND chatId IS NULL" else ""
         val sql = """WITH RECURSIVE ${filters.trees.joinToString(", ")},
             media AS (
-                SELECT id, folderId, ${dateColumn(spec)} AS sortValue FROM files WHERE ${filters.where}$scope
+                SELECT id, folderId, category, ${dateColumn(spec)} AS sortValue FROM files WHERE ${filters.where}$scope
             )
             SELECT m.folderId AS folderId, f.name AS name, COUNT(*) AS itemCount,
                    MAX(m.sortValue) AS latestAt,
                    (SELECT c.id FROM media c WHERE c.folderId IS m.folderId
-                    ORDER BY c.sortValue DESC, c.id LIMIT 1) AS coverFileId
+                    AND c.category IN ('IMAGE', 'VIDEO') ORDER BY c.sortValue DESC, c.id LIMIT 1) AS coverFileId
               FROM media m LEFT JOIN folders f ON f.id = m.folderId
              GROUP BY m.folderId ORDER BY ${albumOrder(spec)}"""
         return raw(sql, filters.args)

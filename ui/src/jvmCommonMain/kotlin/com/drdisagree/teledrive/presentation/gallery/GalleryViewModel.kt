@@ -11,7 +11,6 @@ import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.DriveFolder
-import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.GalleryDay
@@ -136,11 +135,7 @@ class GalleryViewModel(
         FileQuerySpec(
             folderId = albumFolderId,
             filterByFolder = isAlbumView && !favorites,
-            categories = when (currentTab) {
-                GalleryTab.PHOTOS -> listOf(FileCategory.IMAGE)
-                GalleryTab.VIDEOS -> listOf(FileCategory.VIDEO)
-                else -> listOf(FileCategory.IMAGE, FileCategory.VIDEO)
-            },
+            categories = currentTab.categories,
             favoritesOnly = favorites,
             hiddenOnly = hidden,
             archivedOnly = archived,

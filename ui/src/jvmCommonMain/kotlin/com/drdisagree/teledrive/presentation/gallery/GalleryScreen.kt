@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.MediaAlbum
 import com.drdisagree.teledrive.domain.model.ViewMode
 import com.drdisagree.teledrive.presentation.common.AppBackHandler
@@ -1061,7 +1062,7 @@ fun GalleryScreen(
                                                 file = file,
                                                 selected = file.id in state.selection,
                                                 checked = file.id in state.selection && ticks,
-                                                compact = true,
+                                                compact = file.category != FileCategory.AUDIO,
                                                 onClick = {
                                                     if (state.selectionMode && !pointer) {
                                                         viewModel.toggleSelection(file.id)
