@@ -151,24 +151,31 @@ class MediaStoreDownloadWriter(
         }
 
         val resolver = context.contentResolver
-        val uri = runCatching { resolver.insert(collection, values) }.getOrNull() ?: return null
+        val uri = runCatching { resolver.insert(collection, values) }
+            .onFailure { SafeLog.w("DownloadStoreInsertFailed", "Could not create download", it) }
+            .getOrNull() ?: return null
 
         val written = runCatching {
             resolver.openOutputStream(uri)?.use(body) ?: error("No output stream")
-        }.isSuccess
+        }.onFailure { SafeLog.w("DownloadStoreWriteFailed", "Could not write download", it) }.isSuccess
 
         if (!written) {
             runCatching { resolver.delete(uri, null, null) }
             return null
         }
 
-        runCatching {
+        val published = runCatching {
             resolver.update(
                 uri,
                 ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) },
                 null,
                 null
-            )
+            ) > 0
+        }.onFailure { SafeLog.w("DownloadStorePublishFailed", "Could not publish download", it) }.getOrDefault(false)
+        if (!published) {
+            SafeLog.w("DownloadStorePublishFailed", "Pending download could not be made visible")
+            runCatching { resolver.delete(uri, null, null) }
+            return null
         }
 
         return resolver.query(

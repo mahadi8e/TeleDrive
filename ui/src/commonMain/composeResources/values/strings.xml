@@ -977,6 +977,8 @@
     <string name="permission_separator"> and </string>
     <string name="permission_videos_rationale">Needed to back up videos</string>
     <string name="permission_videos_title">Videos</string>
+    <string name="permission_audio_title">Music and audio</string>
+    <string name="permission_audio_rationale">Allows reading local audio files for playback and backup</string>
     <string name="permissions_allowed">Allowed</string>
     <string name="permissions_not_allowed">Not allowed</string>
     <string name="permissions_not_allowed_optional">Not allowed, optional</string>

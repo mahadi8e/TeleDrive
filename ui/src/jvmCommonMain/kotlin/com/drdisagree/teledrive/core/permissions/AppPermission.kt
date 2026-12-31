@@ -1,6 +1,8 @@
 package com.drdisagree.teledrive.core.permissions
 
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.permission_audio_rationale
+import com.drdisagree.teledrive.resources.permission_audio_title
 import com.drdisagree.teledrive.resources.permission_all_files_rationale
 import com.drdisagree.teledrive.resources.permission_all_files_title
 import com.drdisagree.teledrive.resources.permission_battery_rationale
@@ -28,6 +30,11 @@ enum class AppPermission(
         titleRes = Res.string.permission_videos_title,
         rationaleRes = Res.string.permission_videos_rationale,
         critical = true
+    ),
+    MEDIA_AUDIO(
+        titleRes = Res.string.permission_audio_title,
+        rationaleRes = Res.string.permission_audio_rationale,
+        critical = false
     ),
     NOTIFICATIONS(
         titleRes = Res.string.permission_notifications_title,

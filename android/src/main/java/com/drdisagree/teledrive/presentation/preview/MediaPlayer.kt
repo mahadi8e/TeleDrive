@@ -265,6 +265,10 @@ fun MediaPlayer(
 
             override fun onPlayerError(error: PlaybackException) {
                 SafeLog.w("${TAG}_${error.errorCode}", "Playback error ${error.errorCodeName}", error)
+                if (error.errorCode == PlaybackException.ERROR_CODE_IO_NO_PERMISSION) {
+                    val tag = if (content is PreviewContent.LocalMedia) "MediaPermissionLocal" else "MediaPermissionRemote"
+                    SafeLog.w(tag, "Media read permission denied", error)
+                }
                 when (error.errorCode) {
                     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> {
                         decoderFailed = true

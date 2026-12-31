@@ -64,7 +64,15 @@ class PreviewContentResolver(
 
     fun resolve(file: DriveFile): Flow<PreviewContent> = flow {
         emit(PreviewContent.Loading)
-        val localPath = file.localPath?.takeIf { File(it).isFile }
+        val localPath = file.localPath?.takeIf { path ->
+            if (file.category == FileCategory.AUDIO || file.category == FileCategory.VIDEO) {
+                val readable = LocalMediaReadability.canOpen(File(path))
+                if (!readable) SafeLog.w("PreviewLocalMediaUnreadable", "Local media unavailable; checking remote copy")
+                readable
+            } else {
+                File(path).isFile
+            }
+        }
         if (localPath != null) {
             emit(fromLocal(file, localPath))
             return@flow

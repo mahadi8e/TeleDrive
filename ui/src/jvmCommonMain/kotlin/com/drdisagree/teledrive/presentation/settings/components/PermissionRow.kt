@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -88,6 +89,7 @@ internal fun PermissionRow(
 private fun AppPermission.icon(): ImageVector = when (this) {
     AppPermission.MEDIA_IMAGES -> Icons.Filled.Photo
     AppPermission.MEDIA_VIDEO -> Icons.Filled.VideoLibrary
+    AppPermission.MEDIA_AUDIO -> Icons.Filled.MusicNote
     AppPermission.NOTIFICATIONS -> Icons.Filled.Notifications
     AppPermission.ALL_FILES -> Icons.Filled.FolderOpen
     AppPermission.UNRESTRICTED_BATTERY -> Icons.Filled.BatteryStd
