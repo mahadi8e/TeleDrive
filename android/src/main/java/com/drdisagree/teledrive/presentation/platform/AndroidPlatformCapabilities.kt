@@ -16,6 +16,8 @@ class AndroidPlatformCapabilities(context: Context) : PlatformCapabilities {
 
     override val supportsBackgroundPlayback: Boolean = true
 
+    override val supportsVideoDoubleTapSeek: Boolean get() = !usesRemoteControl
+
     override val supportsStartWithComputer: Boolean = false
 
     override val requiresPermissions: Boolean = true

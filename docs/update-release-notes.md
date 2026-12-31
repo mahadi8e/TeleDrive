@@ -19,3 +19,4 @@ does not appear in the About changelog.
 - Hold and resume queued backups as charging and network requirements change.
 - Download and install updates directly from the About page, with background progress.
 - View the latest release's changes inside the app.
+- Double-tap either side of videos to seek, with a customizable 3–20 second interval (10 seconds by default).

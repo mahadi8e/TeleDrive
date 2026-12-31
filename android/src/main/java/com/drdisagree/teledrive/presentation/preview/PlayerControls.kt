@@ -102,6 +102,7 @@ fun PlayerControls(
     session: PlayerSession,
     visible: Boolean,
     audioOnly: Boolean,
+    showVideoSeekButtons: Boolean = false,
     resizeMode: PlayerResizeMode,
     onCycleResizeMode: () -> Unit,
     onInteraction: () -> Unit,
@@ -385,6 +386,7 @@ fun PlayerControls(
                     waiting = waitingForData,
                     onInteraction = onInteraction,
                     playFocusRequester = playFocusRequester,
+                    showSeekButtons = showVideoSeekButtons,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }

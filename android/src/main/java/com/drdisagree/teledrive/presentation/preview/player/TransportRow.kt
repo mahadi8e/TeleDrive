@@ -44,6 +44,7 @@ internal fun TransportRow(
     waiting: Boolean,
     onInteraction: () -> Unit,
     playFocusRequester: FocusRequester?,
+    showSeekButtons: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -52,7 +53,7 @@ internal fun TransportRow(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconTooltip(label = stringResource(Res.string.preview_back_10_seconds)) {
+            if (showSeekButtons) IconTooltip(label = stringResource(Res.string.preview_back_10_seconds)) {
                 IconButton(
                     onClick = {
                         onInteraction()
@@ -120,7 +121,7 @@ internal fun TransportRow(
                     }
                 }
             }
-            IconTooltip(label = stringResource(Res.string.preview_forward_10_seconds)) {
+            if (showSeekButtons) IconTooltip(label = stringResource(Res.string.preview_forward_10_seconds)) {
                 IconButton(
                     onClick = {
                         onInteraction()

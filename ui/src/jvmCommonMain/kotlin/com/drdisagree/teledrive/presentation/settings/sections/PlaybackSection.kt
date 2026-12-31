@@ -4,6 +4,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.TouchApp
+import com.drdisagree.teledrive.domain.model.VideoDoubleTapSeek
+import com.drdisagree.teledrive.presentation.settings.SettingsSliderRow
+import com.drdisagree.teledrive.resources.settings_video_double_tap_seek
+import com.drdisagree.teledrive.resources.settings_video_seek_seconds
 import androidx.compose.runtime.Composable
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.settings.SettingsGroup
@@ -53,6 +58,17 @@ internal fun PlaybackSection(state: SettingsUiState, viewModel: SettingsViewMode
                 onChange = { value ->
                     viewModel.update { it.copy(resumePlayback = value) }
                 }
+            )
+        }
+        add(visible = capabilities.supportsVideoDoubleTapSeek) {
+            SettingsSliderRow(
+                icon = Icons.Filled.TouchApp,
+                title = stringResource(Res.string.settings_video_double_tap_seek),
+                value = VideoDoubleTapSeek.validated(prefs.videoDoubleTapSeekSeconds),
+                range = VideoDoubleTapSeek.range,
+                onChange = { seconds -> viewModel.update { it.copy(videoDoubleTapSeekSeconds = seconds) } },
+                valueLabel = { stringResource(Res.string.settings_video_seek_seconds, it) },
+                showRangeLabels = true
             )
         }
     }

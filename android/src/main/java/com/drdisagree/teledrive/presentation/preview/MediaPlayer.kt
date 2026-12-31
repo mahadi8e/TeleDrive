@@ -74,6 +74,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.domain.model.VideoDoubleTapSeek
 import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.media.TelegramDataSourceFactory
 import com.drdisagree.teledrive.core.media.ThumbnailModel
@@ -111,6 +112,7 @@ fun MediaPlayer(
     controlsVisible: Boolean = true,
     controlsHeld: Boolean = false,
     allowBackgroundPlayback: Boolean = false,
+    videoDoubleTapSeekSeconds: Int = VideoDoubleTapSeek.DEFAULT_SECONDS,
     preferredAudioLanguage: String = "",
     preferredSubtitleLanguage: String = "",
     onPreferredAudioLanguage: (String) -> Unit = {},
@@ -483,6 +485,24 @@ fun MediaPlayer(
                     }
                 },
                 onAdjustStart = { if (visibleControls) notifyControls(false) },
+                doubleTapEnabled = !tv && !locked && !audioOnly && activePage &&
+                        player != null && !decoderFailed && !playbackFailed,
+                seekSeconds = VideoDoubleTapSeek.validated(videoDoubleTapSeekSeconds),
+                onSeek = { forward ->
+                    if (player == null || !player.isCommandAvailable(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) {
+                        false
+                    } else {
+                        val target = VideoDoubleTapSeek.targetPosition(
+                            player.currentPosition, player.duration, forward, videoDoubleTapSeekSeconds
+                        )
+                        if (target == null || target == player.currentPosition) false
+                        else {
+                            interactionTick++
+                            player.seekTo(target)
+                            true
+                        }
+                    }
+                },
                 dragEnabled = !locked && !audioOnly,
                 chromeVisible = controlsVisible,
                 modifier = Modifier.matchParentSize()
@@ -498,6 +518,7 @@ fun MediaPlayer(
                         !decoderFailed &&
                         !playbackFailed,
                 audioOnly = audioOnly,
+                showVideoSeekButtons = tv,
                 resizeMode = resizeMode,
                 onCycleResizeMode = { resizeMode = resizeMode.next() },
                 onInteraction = { interactionTick++ },

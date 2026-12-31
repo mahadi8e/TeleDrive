@@ -10,6 +10,7 @@ import com.drdisagree.teledrive.data.local.preferences.PreferenceKeys
 import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
+import com.drdisagree.teledrive.domain.model.VideoDoubleTapSeek
 import com.drdisagree.teledrive.domain.model.ThemeColor
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
@@ -187,6 +188,7 @@ class SettingsRepositoryImpl(
             backgroundPlayback = this[PreferenceKeys.BACKGROUND_PLAYBACK]
                 ?: defaults.backgroundPlayback,
             resumePlayback = this[PreferenceKeys.RESUME_PLAYBACK] ?: defaults.resumePlayback,
+            videoDoubleTapSeekSeconds = VideoDoubleTapSeek.validated(this[PreferenceKeys.VIDEO_DOUBLE_TAP_SEEK_SECONDS]),
             streamBeforeDownload = this[PreferenceKeys.STREAM_BEFORE_DOWNLOAD]
                 ?: defaults.streamBeforeDownload,
             preferredAudioLanguage = this[PreferenceKeys.PREFERRED_AUDIO_LANGUAGE]
@@ -277,6 +279,7 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.COLLECTION_SORT_DIRECTION] = prefs.collectionSortDirection.name
         this[PreferenceKeys.BACKGROUND_PLAYBACK] = prefs.backgroundPlayback
         this[PreferenceKeys.RESUME_PLAYBACK] = prefs.resumePlayback
+        this[PreferenceKeys.VIDEO_DOUBLE_TAP_SEEK_SECONDS] = VideoDoubleTapSeek.validated(prefs.videoDoubleTapSeekSeconds)
         this[PreferenceKeys.STREAM_BEFORE_DOWNLOAD] = prefs.streamBeforeDownload
         this[PreferenceKeys.PREFERRED_AUDIO_LANGUAGE] = prefs.preferredAudioLanguage
         this[PreferenceKeys.PREFERRED_SUBTITLE_LANGUAGE] = prefs.preferredSubtitleLanguage

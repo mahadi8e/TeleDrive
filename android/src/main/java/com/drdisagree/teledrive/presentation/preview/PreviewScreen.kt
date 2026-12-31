@@ -146,6 +146,7 @@ fun PreviewScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val infoTarget by viewModel.infoTarget.collectAsStateWithLifecycle()
     val backgroundPlayback by viewModel.backgroundPlayback.collectAsStateWithLifecycle()
+    val videoDoubleTapSeekSeconds by viewModel.videoDoubleTapSeekSeconds.collectAsStateWithLifecycle()
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsStateWithLifecycle()
     val preferredSubtitleLanguage by
     viewModel.preferredSubtitleLanguage.collectAsStateWithLifecycle()
@@ -321,6 +322,7 @@ fun PreviewScreen(
                     chromeVisible = chromeVisible,
                     chromeHeld = showOverflow,
                     allowBackgroundPlayback = backgroundPlayback,
+                    videoDoubleTapSeekSeconds = videoDoubleTapSeekSeconds,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredSubtitleLanguage = preferredSubtitleLanguage,
                     onPreferredAudioLanguage = viewModel::setPreferredAudioLanguage,

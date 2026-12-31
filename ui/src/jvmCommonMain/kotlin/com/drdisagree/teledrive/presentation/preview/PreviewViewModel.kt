@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.presentation.preview
 
+import com.drdisagree.teledrive.domain.model.VideoDoubleTapSeek
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -186,6 +187,10 @@ class PreviewViewModel(
     val backgroundPlayback: StateFlow<Boolean> = settingsRepository.preferences
         .map { it.backgroundPlayback }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val videoDoubleTapSeekSeconds: StateFlow<Int> = settingsRepository.preferences
+        .map { VideoDoubleTapSeek.validated(it.videoDoubleTapSeekSeconds) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VideoDoubleTapSeek.DEFAULT_SECONDS)
 
     val preferredAudioLanguage: StateFlow<String> = settingsRepository.preferences
         .map { it.preferredAudioLanguage }

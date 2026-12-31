@@ -7,27 +7,41 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import com.drdisagree.teledrive.presentation.preview.player.AdjustmentHud
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.player_toggle_controls
+import com.drdisagree.teledrive.resources.player_seek_back_seconds
+import com.drdisagree.teledrive.resources.player_seek_forward_seconds
+import com.drdisagree.teledrive.resources.player_seek_back_feedback
+import com.drdisagree.teledrive.resources.player_seek_forward_feedback
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -35,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Left half sets brightness, right half volume; the brightness override lives on the window, so it
- * reverts when the player leaves.
+ * reverts when the player leaves. A double tap on either physical half seeks the video.
  */
 @Composable
 fun PlayerGestureArea(
@@ -43,12 +57,16 @@ fun PlayerGestureArea(
     onAdjustStart: () -> Unit,
     dragEnabled: Boolean,
     chromeVisible: Boolean,
+    doubleTapEnabled: Boolean,
+    seekSeconds: Int,
+    onSeek: (Boolean) -> Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val tap by rememberUpdatedState(onTap)
     val adjustStart by rememberUpdatedState(onAdjustStart)
+    val seek by rememberUpdatedState(onSeek)
 
     val audioManager = remember(context) { context.getSystemService(AudioManager::class.java) }
     val maxVolume = remember(audioManager) {
@@ -65,6 +83,27 @@ fun PlayerGestureArea(
         )
     }
     var adjustment by remember { mutableStateOf<AdjustmentLevel?>(null) }
+    var seekFeedback by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
+    var seekFeedbackTick by remember { mutableIntStateOf(0) }
+    val seekAndShow: (Boolean) -> Boolean = { forward ->
+        if (doubleTapEnabled && seek(forward)) {
+            adjustment = null
+            seekFeedback = forward to seekSeconds
+            seekFeedbackTick++
+            true
+        } else false
+    }
+    val performSeek by rememberUpdatedState(seekAndShow)
+
+    LaunchedEffect(seekFeedbackTick) {
+        if (seekFeedback != null) {
+            delay(HUD_TIMEOUT_MS.milliseconds)
+            seekFeedback = null
+        }
+    }
+    LaunchedEffect(doubleTapEnabled) {
+        if (!doubleTapEnabled) seekFeedback = null
+    }
 
     LaunchedEffect(chromeVisible) {
         if (chromeVisible) adjustment = null
@@ -77,6 +116,8 @@ fun PlayerGestureArea(
     }
 
     val toggleControlsLabel = stringResource(Res.string.player_toggle_controls)
+    val seekBackLabel = stringResource(Res.string.player_seek_back_seconds, seekSeconds)
+    val seekForwardLabel = stringResource(Res.string.player_seek_forward_seconds, seekSeconds)
     Box(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
@@ -86,9 +127,20 @@ fun PlayerGestureArea(
                         tap()
                         true
                     }
+                    if (doubleTapEnabled) {
+                        customActions = listOf(
+                            CustomAccessibilityAction(seekBackLabel) { performSeek(false) },
+                            CustomAccessibilityAction(seekForwardLabel) { performSeek(true) }
+                        )
+                    }
                 }
-                .pointerInput(Unit) {
-                    detectTapGestures { tap() }
+                .pointerInput(doubleTapEnabled) {
+                    detectTapGestures(
+                        onDoubleTap = if (doubleTapEnabled) {
+                            { offset -> performSeek(offset.x >= size.width / 2f) }
+                        } else null,
+                        onTap = { tap() }
+                    )
                 }
                 .pointerInput(dragEnabled, maxVolume) {
                     if (!dragEnabled) return@pointerInput
@@ -97,6 +149,7 @@ fun PlayerGestureArea(
                         onDragStart = { offset ->
                             onLeftHalf = offset.x < size.width / 2f
                             volume = currentVolume(audioManager, maxVolume)
+                            seekFeedback = null
                             adjustStart()
                         },
                         onVerticalDrag = { change, dragAmount ->
@@ -120,6 +173,21 @@ fun PlayerGestureArea(
                     )
                 }
         )
+        seekFeedback?.let { (forward, seconds) ->
+            Text(
+                text = stringResource(
+                    if (forward) Res.string.player_seek_forward_feedback else Res.string.player_seek_back_feedback,
+                    seconds
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                modifier = Modifier
+                    .align(if (forward) AbsoluteAlignment.CenterRight else AbsoluteAlignment.CenterLeft)
+                    .padding(horizontal = 28.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), MaterialTheme.shapes.extraLarge)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
+            )
+        }
         AnimatedVisibility(
             visible = adjustment != null,
             enter = fadeIn(),

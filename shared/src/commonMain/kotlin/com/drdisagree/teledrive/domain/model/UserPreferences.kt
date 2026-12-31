@@ -80,7 +80,8 @@ data class UserPreferences(
     val skippedUpdateVersion: String = "",
 
     val proxyEnabled: Boolean = false,
-    val activeProxyId: String = ""
+    val activeProxyId: String = "",
+    val videoDoubleTapSeekSeconds: Int = VideoDoubleTapSeek.DEFAULT_SECONDS
 )
 
 /** Legacy rows without a recorded origin need both automatic permissions. */

@@ -14,6 +14,8 @@ interface PlatformCapabilities {
 
     val supportsBackgroundPlayback: Boolean
 
+    val supportsVideoDoubleTapSeek: Boolean get() = false
+
     val supportsStartWithComputer: Boolean
 
     val requiresPermissions: Boolean
