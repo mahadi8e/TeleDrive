@@ -7,6 +7,32 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AudioPlaybackOrderTest {
+    @Test fun playbackModeCyclesThroughThreeDistinctModes() {
+        var mode = AudioPlaybackMode.SEQUENTIAL
+        val visited = (0 until 6).map {
+            mode = mode.next()
+            mode
+        }
+        assertEquals(listOf(
+            AudioPlaybackMode.SHUFFLE, AudioPlaybackMode.REPEAT_ONE, AudioPlaybackMode.SEQUENTIAL,
+            AudioPlaybackMode.SHUFFLE, AudioPlaybackMode.REPEAT_ONE, AudioPlaybackMode.SEQUENTIAL
+        ), visited)
+    }
+
+    @Test fun playerFlagsRoundTripWithoutOverlappingRepeatAndShuffle() {
+        for (mode in AudioPlaybackMode.entries) {
+            assertFalse(mode.shuffle && mode.repeatOne)
+            assertEquals(mode, AudioPlaybackMode.fromFlags(mode.shuffle, mode.repeatOne))
+        }
+        assertEquals(AudioPlaybackMode.REPEAT_ONE, AudioPlaybackMode.fromFlags(true, true))
+    }
+
+    @Test fun repeatOneDisablesSpeculativePreloadingWhileShuffleAndSequentialAllowIt() {
+        for (mode in AudioPlaybackMode.entries) {
+            assertEquals(!mode.repeatOne, AudioPlaybackOrder.shouldPreload(true, true, mode.repeatOne, true))
+        }
+    }
+
     @Test fun shuffleStartsAtCurrentAndContainsEveryTrackOnce() {
         val first = AudioPlaybackOrder.shuffledIndices(20, 7, Random(41)).toList()
         val second = AudioPlaybackOrder.shuffledIndices(20, 7, Random(42)).toList()

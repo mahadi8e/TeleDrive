@@ -65,7 +65,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import com.drdisagree.teledrive.resources.Res
-import com.drdisagree.teledrive.resources.player_repeat_all
+import com.drdisagree.teledrive.domain.model.AudioPlaybackMode
 import com.drdisagree.teledrive.resources.player_audio_track
 import com.drdisagree.teledrive.resources.player_fewer_controls
 import com.drdisagree.teledrive.resources.player_hide_subtitles
@@ -127,6 +127,8 @@ fun PlayerControls(
     var muted by remember(player) { mutableStateOf(player.volume == 0f) }
     var repeatMode by remember(player) { mutableIntStateOf(player.repeatMode) }
     var shuffle by remember(player) { mutableStateOf(player.shuffleModeEnabled) }
+    var canChangeAudioMode by remember(player) { mutableStateOf(player.canChangeAudioMode()) }
+    val audioMode = AudioPlaybackMode.fromFlags(shuffle, repeatMode == Player.REPEAT_MODE_ONE)
     var hasPrevious by remember(player) { mutableStateOf(player.hasPreviousMediaItem()) }
     var hasNext by remember(player) { mutableStateOf(player.hasNextMediaItem()) }
     val repeatOne = repeatMode == Player.REPEAT_MODE_ONE
@@ -162,6 +164,7 @@ fun PlayerControls(
             override fun onEvents(current: Player, events: Player.Events) {
                 repeatMode = current.repeatMode
                 shuffle = current.shuffleModeEnabled
+                canChangeAudioMode = current.canChangeAudioMode()
                 hasPrevious = current.hasPreviousMediaItem()
                 hasNext = current.hasNextMediaItem()
             }
@@ -327,7 +330,7 @@ fun PlayerControls(
                                     }
                                 )
                             }
-                            ExtraControl(expanded || audioOnly) {
+                            if (!audioOnly) ExtraControl(expanded) {
                                 ControlButton(
                                     icon = if (repeatOne) {
                                         Icons.Filled.RepeatOne
@@ -336,7 +339,6 @@ fun PlayerControls(
                                     },
                                     description = stringResource(when {
                                         repeatOne -> Res.string.player_repeat_off
-                                        audioOnly && repeatMode == Player.REPEAT_MODE_OFF -> Res.string.player_repeat_all
                                         else -> Res.string.player_repeat_one
                                     }),
                                     active = repeatMode != Player.REPEAT_MODE_OFF,
@@ -344,7 +346,6 @@ fun PlayerControls(
                                         onInteraction()
                                         player.repeatMode = when {
                                             repeatOne -> Player.REPEAT_MODE_OFF
-                                            audioOnly && repeatMode == Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                                             else -> Player.REPEAT_MODE_ONE
                                         }
                                     }
@@ -437,7 +438,23 @@ fun PlayerControls(
                         audioQueue = true,
                         hasPrevious = hasPrevious,
                         hasNext = hasNext,
-                        shuffle = shuffle,
+                        audioMode = audioMode,
+                        canChangeAudioMode = canChangeAudioMode,
+                        onCycleAudioMode = {
+                            // Read live player flags, not the last composed icon. MediaController
+                            // and local ExoPlayer both own the real playback state.
+                            if (player.canChangeAudioMode()) {
+                                val next = AudioPlaybackMode.fromFlags(
+                                    player.shuffleModeEnabled, player.repeatMode == Player.REPEAT_MODE_ONE
+                                ).next()
+                                if (!next.shuffle && player.shuffleModeEnabled) player.shuffleModeEnabled = false
+                                val repeat = if (next.repeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+                                if (player.repeatMode != repeat) player.repeatMode = repeat
+                                if (next.shuffle && !player.shuffleModeEnabled) player.shuffleModeEnabled = true
+                                repeatMode = player.repeatMode
+                                shuffle = player.shuffleModeEnabled
+                            }
+                        },
                         onShowQueue = { showQueue = true },
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
@@ -617,3 +634,6 @@ private val THUMB_WIDTH = 5.dp
 private val THUMB_HEIGHT = 26.dp
 private val TOP_BAR_HEIGHT = 64.dp
 
+
+private fun Player.canChangeAudioMode(): Boolean =
+    isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE) && isCommandAvailable(Player.COMMAND_SET_REPEAT_MODE)

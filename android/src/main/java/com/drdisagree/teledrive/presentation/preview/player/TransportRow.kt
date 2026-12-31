@@ -13,6 +13,8 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -36,8 +38,11 @@ import androidx.media3.common.Player
 import com.drdisagree.teledrive.presentation.components.IconTooltip
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.player_audio_queue
-import com.drdisagree.teledrive.resources.player_shuffle_on
-import com.drdisagree.teledrive.resources.player_shuffle_off
+import com.drdisagree.teledrive.domain.model.AudioPlaybackMode
+import com.drdisagree.teledrive.resources.player_mode_sequential
+import com.drdisagree.teledrive.resources.player_mode_shuffle
+import com.drdisagree.teledrive.resources.player_repeat_one
+import com.drdisagree.teledrive.resources.player_mode_change
 import com.drdisagree.teledrive.resources.player_previous_audio
 import com.drdisagree.teledrive.resources.player_next_audio
 import com.drdisagree.teledrive.resources.player_pause
@@ -59,7 +64,9 @@ internal fun TransportRow(
     audioQueue: Boolean = false,
     hasPrevious: Boolean = false,
     hasNext: Boolean = false,
-    shuffle: Boolean = false,
+    audioMode: AudioPlaybackMode = AudioPlaybackMode.SEQUENTIAL,
+    canChangeAudioMode: Boolean = false,
+    onCycleAudioMode: () -> Unit = {},
     onShowQueue: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -70,16 +77,27 @@ internal fun TransportRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (audioQueue) {
-                val shuffleLabel = stringResource(if (shuffle) Res.string.player_shuffle_off else Res.string.player_shuffle_on)
-                IconTooltip(label = shuffleLabel) {
+                val modeName = stringResource(when (audioMode) {
+                    AudioPlaybackMode.SEQUENTIAL -> Res.string.player_mode_sequential
+                    AudioPlaybackMode.SHUFFLE -> Res.string.player_mode_shuffle
+                    AudioPlaybackMode.REPEAT_ONE -> Res.string.player_repeat_one
+                })
+                val modeLabel = stringResource(Res.string.player_mode_change, modeName)
+                val icon = when (audioMode) {
+                    AudioPlaybackMode.SEQUENTIAL -> Icons.Filled.PlaylistPlay
+                    AudioPlaybackMode.SHUFFLE -> Icons.Filled.Shuffle
+                    AudioPlaybackMode.REPEAT_ONE -> Icons.Filled.RepeatOne
+                }
+                IconTooltip(label = modeLabel) {
                     IconButton(
-                        enabled = player.isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE),
-                        onClick = { onInteraction(); player.shuffleModeEnabled = !shuffle },
+                        enabled = canChangeAudioMode,
+                        onClick = { onInteraction(); onCycleAudioMode() },
                         colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = if (shuffle) MaterialTheme.colorScheme.primary else playerContentColor()
+                            contentColor = if (audioMode != AudioPlaybackMode.SEQUENTIAL)
+                                MaterialTheme.colorScheme.primary else playerContentColor()
                         )
                     ) {
-                        Icon(Icons.Filled.Shuffle, contentDescription = shuffleLabel)
+                        Icon(icon, contentDescription = modeLabel)
                     }
                 }
             }

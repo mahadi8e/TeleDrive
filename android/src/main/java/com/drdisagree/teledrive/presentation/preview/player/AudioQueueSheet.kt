@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.drdisagree.teledrive.domain.model.AudioPlaybackMode
 import com.drdisagree.teledrive.domain.model.AudioPlaybackOrder
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.player_audio_queue
@@ -59,8 +60,9 @@ private data class QueueSnapshot(
 @OptIn(UnstableApi::class)
 private fun queueSnapshot(player: Player): QueueSnapshot {
     val timeline = player.currentTimeline
-    val shuffle = player.shuffleModeEnabled
     val repeat = player.repeatMode
+    val mode = AudioPlaybackMode.fromFlags(player.shuffleModeEnabled, repeat == Player.REPEAT_MODE_ONE)
+    val shuffle = mode.shuffle
     val tracks = AudioPlaybackOrder.upcomingIndices(timeline.windowCount, player.currentMediaItemIndex) { index ->
         timeline.getNextWindowIndex(index, repeat, shuffle)
     }.map { index ->
@@ -69,7 +71,7 @@ private fun queueSnapshot(player: Player): QueueSnapshot {
             item.mediaMetadata.title?.toString().orEmpty(),
             item.mediaMetadata.artist?.toString())
     }
-    return QueueSnapshot(tracks, shuffle, repeat == Player.REPEAT_MODE_ONE)
+    return QueueSnapshot(tracks, mode.shuffle, mode.repeatOne)
 }
 
 /** The list comes from the controller's real timeline, not a separately shuffled UI copy. */
