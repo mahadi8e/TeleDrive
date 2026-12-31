@@ -43,7 +43,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest' --tests '*GalleryAudioTabTest' --tests '*SelectionDownloadTest' --tests '*LocalMediaReadabilityTest'
+            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest' --tests '*GalleryAudioTabTest' --tests '*SelectionDownloadTest' --tests '*LocalMediaReadabilityTest' --tests '*AudioQueueTest'
       - name: Build FFmpeg audio decoder
         uses: ./.github/actions/build-ffmpeg-decoder
       - name: Build unsigned universal APK
@@ -84,3 +84,4 @@ jobs:
           path: ${{ runner.temp }}/offline/
           compression-level: 0
           if-no-files-found: error
+

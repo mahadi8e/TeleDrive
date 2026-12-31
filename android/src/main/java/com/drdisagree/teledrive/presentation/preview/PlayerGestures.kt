@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Left half sets brightness, right half volume; the brightness override lives on the window, so it
- * reverts when the player leaves. A double tap on either physical half seeks the video.
+ * reverts when the player leaves. A double tap on either physical half seeks the current media.
  */
 @Composable
 fun PlayerGestureArea(
@@ -223,3 +223,4 @@ private const val DRAG_RANGE = 0.7f
 private const val DEFAULT_BRIGHTNESS = 0.5f
 private const val MAX_SYSTEM_BRIGHTNESS = 255f
 private const val HUD_TIMEOUT_MS = 900L
+

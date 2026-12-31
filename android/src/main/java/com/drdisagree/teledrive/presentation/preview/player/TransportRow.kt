@@ -9,6 +9,8 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -29,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import com.drdisagree.teledrive.presentation.components.IconTooltip
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.player_previous_audio
+import com.drdisagree.teledrive.resources.player_next_audio
 import com.drdisagree.teledrive.resources.player_pause
 import com.drdisagree.teledrive.resources.player_play
 import com.drdisagree.teledrive.resources.player_replay
@@ -45,6 +49,9 @@ internal fun TransportRow(
     onInteraction: () -> Unit,
     playFocusRequester: FocusRequester?,
     showSeekButtons: Boolean = true,
+    audioQueue: Boolean = false,
+    hasPrevious: Boolean = false,
+    hasNext: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -53,7 +60,14 @@ internal fun TransportRow(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (showSeekButtons) IconTooltip(label = stringResource(Res.string.preview_back_10_seconds)) {
+            if (audioQueue) IconTooltip(label = stringResource(Res.string.player_previous_audio)) {
+                IconButton(
+                    enabled = hasPrevious && player.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM),
+                    onClick = { onInteraction(); player.seekToPreviousMediaItem(); player.play() }
+                ) {
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(Res.string.player_previous_audio))
+                }
+            } else if (showSeekButtons) IconTooltip(label = stringResource(Res.string.preview_back_10_seconds)) {
                 IconButton(
                     onClick = {
                         onInteraction()
@@ -121,7 +135,14 @@ internal fun TransportRow(
                     }
                 }
             }
-            if (showSeekButtons) IconTooltip(label = stringResource(Res.string.preview_forward_10_seconds)) {
+            if (audioQueue) IconTooltip(label = stringResource(Res.string.player_next_audio)) {
+                IconButton(
+                    enabled = hasNext && player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM),
+                    onClick = { onInteraction(); player.seekToNextMediaItem(); player.play() }
+                ) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(Res.string.player_next_audio))
+                }
+            } else if (showSeekButtons) IconTooltip(label = stringResource(Res.string.preview_forward_10_seconds)) {
                 IconButton(
                     onClick = {
                         onInteraction()
@@ -147,3 +168,4 @@ private const val SEEK_STEP_MS = 10_000L
 private const val TRANSPORT_ALPHA = 0.7f
 private val PLAY_BUTTON_SIZE = 72.dp
 private val PLAY_ICON_SIZE = 36.dp
+

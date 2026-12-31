@@ -88,6 +88,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.resources.player_playback_failed
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.media.StreamingService
@@ -223,9 +224,36 @@ fun PreviewScreen(
     LaunchedEffect(pagedFile.id) { viewModel.onPageShown(pagedFile.id) }
     // The pager holds a snapshot, so the open row is read live and edits made elsewhere show at
     // once.
-    val liveFile by remember(pagedFile.id) { viewModel.observeFile(pagedFile.id) }
-        .collectAsStateWithLifecycle(initialValue = pagedFile)
+    val activeContent by viewModel.contentFor(pagedFile).collectAsStateWithLifecycle()
+    var startedAudioPage by remember(pagedFile.id) { mutableStateOf(false) }
+    val managedAudio = pagedFile.category == FileCategory.AUDIO && !pagedFile.isHidden &&
+        viewModel.allowsAudioSession && (startedAudioPage || activeContent is PreviewContent.LocalMedia ||
+            activeContent is PreviewContent.StreamedMedia)
+    val audio = rememberAudioController(managedAudio)
+    val audioPlayer = audio.controller
+    LaunchedEffect(audioPlayer, pagedFile.id, managedAudio) {
+        val player = audioPlayer ?: return@LaunchedEffect
+        if (!managedAudio) return@LaunchedEffect
+        if (player.currentMediaItem?.mediaId != pagedFile.id) {
+            val queue = viewModel.audioQueue(pagedFile)
+            val index = queue.indexOfFirst { it.id == pagedFile.id }
+            if (index < 0) return@LaunchedEffect
+            player.setMediaItems(queue.map { it.toAudioMediaItem() }, index, viewModel.resumePosition(pagedFile.id))
+            player.prepare()
+            player.play()
+        }
+        startedAudioPage = true
+    }
+    val displayedId = if (managedAudio && startedAudioPage) audio.currentId ?: pagedFile.id else pagedFile.id
+    val liveFile by remember(displayedId) { viewModel.observeFile(displayedId) }
+        .collectAsStateWithLifecycle(initialValue = pagedFile.takeIf { it.id == displayedId })
     val currentFile = liveFile ?: pagedFile
+    val currentFileReady = displayedId == currentFile.id
+    LaunchedEffect(displayedId) {
+        showOverflow = false
+        renameTarget = null
+        deleteTarget = null
+    }
 
     val immersive = currentFile.category == FileCategory.IMAGE ||
             currentFile.category == FileCategory.VIDEO ||
@@ -290,6 +318,7 @@ fun PreviewScreen(
             HorizontalPager(
                 state = pagerState,
                 beyondViewportPageCount = 1,
+                userScrollEnabled = !managedAudio,
                 modifier = Modifier
                     .fillMaxSize()
                     .glassSource(previewBackdrop)
@@ -308,7 +337,7 @@ fun PreviewScreen(
                         }
                         when {
                             target != null -> {
-                                if (target in state.files.indices) {
+                                if (!managedAudio && target in state.files.indices) {
                                     pageScope.launch { pagerState.animateScrollToPage(target) }
                                 }
                                 true
@@ -333,7 +362,32 @@ fun PreviewScreen(
             ) { page ->
                 val file = state.files[page]
                 val content by viewModel.contentFor(file).collectAsStateWithLifecycle()
-                PreviewPage(
+                if (managedAudio && pagerState.currentPage == page) {
+                    if (audio.failed) {
+                        com.drdisagree.teledrive.presentation.components.ErrorState(
+                            message = stringResource(Res.string.player_playback_failed)
+                        )
+                    } else if (audioPlayer == null || !startedAudioPage) {
+                        LoadingState()
+                    } else {
+                        MediaPlayer(
+                            content = when (val resolved = activeContent) {
+                                is PreviewContent.LocalMedia, is PreviewContent.StreamedMedia -> resolved
+                                else -> PreviewContent.LocalMedia("", isAudio = true)
+                            },
+                            title = currentFile.name,
+                            fileId = pagedFile.id,
+                            dataSourceFactory = dataSourceFactory,
+                            isActivePage = true,
+                            controlsVisible = true,
+                            videoDoubleTapSeekSeconds = videoDoubleTapSeekSeconds,
+                            preferredAudioLanguage = preferredAudioLanguage,
+                            onPreferredAudioLanguage = viewModel::setPreferredAudioLanguage,
+                            session = playerSession,
+                            managedAudioPlayer = audioPlayer
+                        )
+                    }
+                } else PreviewPage(
                     loadLinkMetadata = { url -> if (file.isEncrypted) null else viewModel.linkPreview(url) },
                     storedTextScale = storedTextScale,
                     onTextScaleChange = viewModel::setTextScale,
@@ -344,7 +398,7 @@ fun PreviewScreen(
                     onDownload = { viewModel.download(file) },
                     chromeVisible = chromeVisible,
                     chromeHeld = showOverflow,
-                    allowBackgroundPlayback = backgroundPlayback,
+                    allowBackgroundPlayback = backgroundPlayback && file.category != FileCategory.AUDIO,
                     videoDoubleTapSeekSeconds = videoDoubleTapSeekSeconds,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredSubtitleLanguage = preferredSubtitleLanguage,
@@ -384,7 +438,7 @@ fun PreviewScreen(
                         title = {
                             GlassToolbarTitle {
                                 Text(
-                                    currentFile.name,
+                                    if (currentFileReady) currentFile.name else audioPlayer?.mediaMetadata?.title?.toString().orEmpty(),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     style = MaterialTheme.typography.titleMedium
@@ -407,7 +461,7 @@ fun PreviewScreen(
                             }
                         },
                         actions = {
-                            GlassToolbarItem {
+                            if (currentFileReady) GlassToolbarItem {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (MimeTypes.isText(currentFile.mimeType)) {
                                         IconTooltip(label = stringResource(Res.string.note_edit_action)) {
@@ -720,3 +774,4 @@ private suspend fun shareFile(context: Context, file: DriveFile, chooserTitle: S
         context.startActivity(Intent.createChooser(intent, chooserTitle))
     }.onFailure { SafeLog.w("PreviewShareFailed", "Could not share local file", it) }.isSuccess
 }
+

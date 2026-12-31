@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SubtitlesOff
@@ -65,6 +66,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.player_shuffle_on
+import com.drdisagree.teledrive.resources.player_shuffle_off
+import com.drdisagree.teledrive.resources.player_repeat_all
 import com.drdisagree.teledrive.resources.player_audio_track
 import com.drdisagree.teledrive.resources.player_fewer_controls
 import com.drdisagree.teledrive.resources.player_hide_subtitles
@@ -123,9 +127,11 @@ fun PlayerControls(
     var pendingSeek by remember(player) { mutableStateOf<Long?>(null) }
     var speed by session::speed
     var muted by remember(player) { mutableStateOf(player.volume == 0f) }
-    var repeatOne by remember(player) {
-        mutableStateOf(player.repeatMode == Player.REPEAT_MODE_ONE)
-    }
+    var repeatMode by remember(player) { mutableIntStateOf(player.repeatMode) }
+    var shuffle by remember(player) { mutableStateOf(player.shuffleModeEnabled) }
+    var hasPrevious by remember(player) { mutableStateOf(player.hasPreviousMediaItem()) }
+    var hasNext by remember(player) { mutableStateOf(player.hasNextMediaItem()) }
+    val repeatOne = repeatMode == Player.REPEAT_MODE_ONE
     var tracks by remember(player) { mutableStateOf(player.currentTracks) }
     var subtitlesOn by remember(player) { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
@@ -154,6 +160,20 @@ fun PlayerControls(
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
+            override fun onEvents(current: Player, events: Player.Events) {
+                repeatMode = current.repeatMode
+                shuffle = current.shuffleModeEnabled
+                hasPrevious = current.hasPreviousMediaItem()
+                hasNext = current.hasNextMediaItem()
+            }
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                pendingSeek = null
+                scrubTarget = null
+                position = player.currentPosition.coerceAtLeast(0)
+                duration = player.duration.coerceAtLeast(0)
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
             }
@@ -308,24 +328,37 @@ fun PlayerControls(
                                     }
                                 )
                             }
-                            ExtraControl(expanded) {
+                            if (audioOnly) {
+                                ControlButton(
+                                    icon = Icons.Filled.Shuffle,
+                                    description = stringResource(if (shuffle) Res.string.player_shuffle_off else Res.string.player_shuffle_on),
+                                    active = shuffle,
+                                    enabled = player.isCommandAvailable(Player.COMMAND_SET_SHUFFLE_MODE),
+                                    onClick = {
+                                        onInteraction()
+                                        player.shuffleModeEnabled = !shuffle
+                                    }
+                                )
+                            }
+                            ExtraControl(expanded || audioOnly) {
                                 ControlButton(
                                     icon = if (repeatOne) {
                                         Icons.Filled.RepeatOne
                                     } else {
                                         Icons.Filled.Repeat
                                     },
-                                    description = if (repeatOne) stringResource(Res.string.player_repeat_off) else stringResource(
-                                        Res.string.player_repeat_one
-                                    ),
-                                    active = repeatOne,
+                                    description = stringResource(when {
+                                        repeatOne -> Res.string.player_repeat_off
+                                        audioOnly && repeatMode == Player.REPEAT_MODE_OFF -> Res.string.player_repeat_all
+                                        else -> Res.string.player_repeat_one
+                                    }),
+                                    active = repeatMode != Player.REPEAT_MODE_OFF,
                                     onClick = {
                                         onInteraction()
-                                        repeatOne = !repeatOne
-                                        player.repeatMode = if (repeatOne) {
-                                            Player.REPEAT_MODE_ONE
-                                        } else {
-                                            Player.REPEAT_MODE_OFF
+                                        player.repeatMode = when {
+                                            repeatOne -> Player.REPEAT_MODE_OFF
+                                            audioOnly && repeatMode == Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                            else -> Player.REPEAT_MODE_ONE
                                         }
                                     }
                                 )
@@ -414,6 +447,9 @@ fun PlayerControls(
                         waiting = waitingForData,
                         onInteraction = onInteraction,
                         playFocusRequester = playFocusRequester,
+                        audioQueue = true,
+                        hasPrevious = hasPrevious,
+                        hasNext = hasNext,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
                             .padding(bottom = 8.dp)
@@ -588,3 +624,4 @@ private const val SCRIM_ALPHA = 0.35f
 private val THUMB_WIDTH = 5.dp
 private val THUMB_HEIGHT = 26.dp
 private val TOP_BAR_HEIGHT = 64.dp
+

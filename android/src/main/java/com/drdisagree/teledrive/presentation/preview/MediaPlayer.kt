@@ -121,7 +121,8 @@ fun MediaPlayer(
     resumePosition: suspend () -> Long = { 0L },
     onSavePosition: (Long, Long) -> Unit = { _, _ -> },
     session: PlayerSession = remember { PlayerSession() },
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    managedAudioPlayer: Player? = null
 ) {
     val context = LocalContext.current
     val activePage by rememberUpdatedState(isActivePage)
@@ -137,11 +138,11 @@ fun MediaPlayer(
     }
 
     val holder = remember(content) { mutableStateOf<ExoPlayer?>(null) }
-    val player = holder.value
+    val player: Player? = managedAudioPlayer ?: holder.value
     val failedDecoders = remember(content) { mutableSetOf<String>() }
 
-    LaunchedEffect(holder, isActivePage) {
-        if (!isActivePage || holder.value != null) return@LaunchedEffect
+    LaunchedEffect(holder, isActivePage, managedAudioPlayer) {
+        if (managedAudioPlayer != null || !isActivePage || holder.value != null) return@LaunchedEffect
         val startAt = resumePosition()
         val renderers = DefaultRenderersFactory(context)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -155,6 +156,7 @@ fun MediaPlayer(
             .setTargetBufferBytes(MAX_BUFFER_BYTES)
             .build()
         val builder = ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
+            .setAudioAttributes(androidx.media3.common.AudioAttributes.DEFAULT, true)
         holder.value = builder.build().apply {
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
@@ -199,7 +201,7 @@ fun MediaPlayer(
     }
 
     DisposableEffect(player, isActivePage) {
-        if (!isActivePage) player?.let { current ->
+        if (!isActivePage && managedAudioPlayer == null) player?.let { current ->
             current.pause()
             rememberPosition(current)
         }
@@ -232,21 +234,26 @@ fun MediaPlayer(
     var lockHintVisible by remember(content) { mutableStateOf(false) }
     val visibleControls by rememberUpdatedState(controlsVisible)
     var resizeMode by session::resizeMode
-    LaunchedEffect(player) { player?.setPlaybackSpeed(session.speed) }
+    LaunchedEffect(player) { if (managedAudioPlayer == null) player?.setPlaybackSpeed(session.speed) else session.speed = player?.playbackParameters?.speed ?: 1f }
     var playing by remember(player) { mutableStateOf(player?.isPlaying == true) }
     var sized by remember(player) { mutableStateOf((player?.videoSize?.width ?: 0) > 0) }
     var videoRatio by remember(player) {
         mutableStateOf(player?.videoSize?.toRational())
     }
     var decoderFailed by remember(player) { mutableStateOf(false) }
-    var playbackFailed by remember(player) { mutableStateOf(false) }
+    var playbackFailed by remember(player) { mutableStateOf(player?.playerError != null) }
 
     DisposableEffect(player) {
         if (player == null) return@DisposableEffect onDispose { }
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
-                if (!isPlaying) rememberPosition(player)
+                if (!isPlaying && managedAudioPlayer == null) rememberPosition(player)
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                decoderFailed = false
+                playbackFailed = false
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -268,6 +275,10 @@ fun MediaPlayer(
                 if (error.errorCode == PlaybackException.ERROR_CODE_IO_NO_PERMISSION) {
                     val tag = if (content is PreviewContent.LocalMedia) "MediaPermissionLocal" else "MediaPermissionRemote"
                     SafeLog.w(tag, "Media read permission denied", error)
+                }
+                if (managedAudioPlayer != null) {
+                    playbackFailed = true
+                    return
                 }
                 when (error.errorCode) {
                     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> {
@@ -479,17 +490,17 @@ fun MediaPlayer(
                 }
             }
         }
-        if (!inPipMode) {
+        if (!inPipMode && !decoderFailed && !playbackFailed) {
             PlayerGestureArea(
                 onTap = {
                     if (locked) {
                         lockHintVisible = !lockHintVisible
                     } else {
-                        notifyControls(!visibleControls)
+                        if (!audioOnly) notifyControls(!visibleControls)
                     }
                 },
                 onAdjustStart = { if (visibleControls) notifyControls(false) },
-                doubleTapEnabled = !tv && !locked && !audioOnly && activePage &&
+                doubleTapEnabled = !tv && !locked && activePage &&
                         player != null && !decoderFailed && !playbackFailed,
                 seekSeconds = VideoDoubleTapSeek.validated(videoDoubleTapSeekSeconds),
                 onSeek = { forward ->
@@ -519,15 +530,14 @@ fun MediaPlayer(
                 visible = controlsVisible &&
                         !locked &&
                         !inPipMode &&
-                        !decoderFailed &&
-                        !playbackFailed,
+                        (managedAudioPlayer != null || (!decoderFailed && !playbackFailed)),
                 audioOnly = audioOnly,
                 showVideoSeekButtons = tv,
                 resizeMode = resizeMode,
                 onCycleResizeMode = { resizeMode = resizeMode.next() },
                 onInteraction = { interactionTick++ },
                 onEnterPip = activity
-                    ?.takeIf { pipAvailable }
+                    ?.takeIf { pipAvailable && !audioOnly }
                     ?.let { host -> { pipController.enter(host) } },
                 onLock = {
                     locked = true
@@ -599,3 +609,4 @@ private fun createPlayerView(context: Context, textureSurface: Boolean): PlayerV
     } else {
         PlayerView(context)
     }
+

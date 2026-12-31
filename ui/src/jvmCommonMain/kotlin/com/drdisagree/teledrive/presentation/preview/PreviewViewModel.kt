@@ -89,6 +89,23 @@ class PreviewViewModel(
     private val contentCache = mutableMapOf<String, StateFlow<PreviewContent>>()
 
     private val removedHere = mutableSetOf<String>()
+    private var audioQuery: FileQuerySpec? = null
+
+    // Hidden previews must never expose a title or an audio queue on the lock screen.
+    val allowsAudioSession: Boolean get() = !route.hiddenOnly && !route.showHidden
+
+    suspend fun audioQueue(selected: DriveFile): List<DriveFile> {
+        if (!allowsAudioSession || selected.isHidden || selected.isTrashed) return emptyList()
+        val spec = audioQuery ?: return listOf(selected)
+        val ids = fileRepository.fileIds(spec.copy(
+            categories = listOf(FileCategory.AUDIO), showHidden = false, hiddenOnly = false
+        ))
+        val ordered = ids.chunked(200).flatMap { batch ->
+            val byId = fileRepository.getFiles(batch).associateBy { it.id }
+            batch.mapNotNull(byId::get)
+        }
+        return audioQueueFiles(selected, ordered)
+    }
 
     init {
         viewModelScope.launch {
@@ -123,6 +140,7 @@ class PreviewViewModel(
                     SortDirection.ASCENDING
                 }
             )
+            audioQuery = spec
             val ids = fileRepository.fileIds(spec)
             val position = ids.indexOf(target.id)
             val files = if (position < 0) {
@@ -444,3 +462,4 @@ class PreviewViewModel(
         private const val CONTENT_KEPT = 5
     }
 }
+

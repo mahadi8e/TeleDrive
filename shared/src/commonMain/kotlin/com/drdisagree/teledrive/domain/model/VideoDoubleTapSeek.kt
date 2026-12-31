@@ -1,6 +1,6 @@
 package com.drdisagree.teledrive.domain.model
 
-/** Video-only touch seek interval, stored as whole seconds. */
+/** Video and audio touch seek interval, stored as whole seconds. */
 object VideoDoubleTapSeek {
     const val DEFAULT_SECONDS = 10
     val range = 3..20
@@ -16,3 +16,4 @@ object VideoDoubleTapSeek {
                else position - minOf(delta, position)
     }
 }
+

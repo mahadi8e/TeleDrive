@@ -564,6 +564,11 @@
     <string name="player_pause">Pause</string>
     <string name="player_play">Play</string>
     <string name="player_playback_failed">Playback failed</string>
+    <string name="player_previous_audio">Previous audio</string>
+    <string name="player_next_audio">Next audio</string>
+    <string name="player_shuffle_on">Turn shuffle on</string>
+    <string name="player_shuffle_off">Turn shuffle off</string>
+    <string name="player_repeat_all">Repeat all</string>
     <string name="player_repeat_off">Repeat off</string>
     <string name="player_repeat_one">Repeat one</string>
     <string name="player_replay">Replay</string>
@@ -849,7 +854,7 @@
     <string name="theme_system">Follow system</string>
 
     <!-- Settings: playback -->
-    <string name="settings_background_playback">Background playback</string>
+    <string name="settings_background_playback">Background video playback</string>
     <string name="settings_video_double_tap_seek">Double-tap seek</string>
     <string name="settings_video_seek_seconds">%1$d sec</string>
     <string name="player_seek_back_seconds">Seek back %1$d seconds</string>
@@ -1218,3 +1223,4 @@
     <string name="settings_turn_off_hidden_files_lock">Turn off Hidden Files Lock</string>
     <string name="files_open_hidden">Hidden Files</string>
 </resources>
+
