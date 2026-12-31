@@ -40,6 +40,16 @@ class DebugLogRecorderTest {
     }
 
     @Test
+    fun `export retains playback error categories but no private details`() {
+        recorder.write('W', "MediaPlayer_2000", "private playback path", null)
+        recorder.write('W', "TdStreamResolveFileRef", "private remote file reference", null)
+        val text = recorder.export()!!.readText()
+        assertTrue("W/MediaPlayer_2000" in text)
+        assertTrue("W/TdStreamResolveFileRef" in text)
+        assertTrue("private" !in text)
+    }
+
+    @Test
     fun `a long log rolls over and keeps the newest lines`() {
         val line = "private-data"
         recorder.write('D', "Tag", line, null)

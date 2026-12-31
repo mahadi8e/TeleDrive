@@ -1108,6 +1108,9 @@ class TdLibTelegramClient(
                     job.cancel()
                     client?.send(TdApi.CancelDownloadFile(fileId, true)) { }
                 }
+            } catch (failure: TelegramException) {
+                SafeLog.w("TdDownload_${failure.code}", "Remote download failed", failure)
+                throw failure
             } finally {
                 releaseFile(fileId)
             }
@@ -1131,13 +1134,12 @@ class TdLibTelegramClient(
     }
 
     private suspend fun remoteFile(remoteFileId: String): TdApi.File = try {
-        send(TdApi.GetRemoteFile(remoteFileId, TdApi.FileTypeDocument()))
-    } catch (documentFailure: TelegramException) {
-        try {
-            send(TdApi.GetRemoteFile(remoteFileId, TdApi.FileTypePhoto()))
-        } catch (_: TelegramException) {
-            throw documentFailure
-        }
+        // A remote ID already carries its actual file type. Supplying Document or Photo
+        // can reject other native media (notably Audio) when no local file mapping exists.
+        send(remoteFileLookup(remoteFileId))
+    } catch (failure: TelegramException) {
+        SafeLog.w("TdRemoteResolve_${failure.code}", "Remote file resolution failed", failure)
+        throw failure
     }
 
     override suspend fun resolveFile(remoteFileId: String): TelegramFileInfo =

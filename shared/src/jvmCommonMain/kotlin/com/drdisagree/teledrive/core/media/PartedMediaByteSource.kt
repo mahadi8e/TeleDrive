@@ -73,11 +73,17 @@ class PartedMediaByteSource(
         }
     }
 
+    // Bounded thumbnail probes can fail normally; do not log those as playback failures.
+    private suspend fun <T> trace(step: StreamStep, block: suspend () -> T): T =
+        if (bounded) block() else traceStreamStep(step, block)
+
     private suspend fun readPlain(active: OpenPart, within: Long, count: Int): ByteArray {
         readDownloaded(active.fileId, within, count.toLong())?.let { return it }
         awaitAvailable(active.fileId, within, count.toLong())
-        return telegramClient.readFilePart(active.fileId, within, count.toLong()).also {
-            if (it.isEmpty()) throw IOException("Telegram stream returned no bytes before EOF")
+        return trace(StreamStep.READ) {
+            telegramClient.readFilePart(active.fileId, within, count.toLong()).also {
+                if (it.isEmpty()) throw IOException("Telegram stream returned no bytes before EOF")
+            }
         }
     }
 
@@ -102,10 +108,12 @@ class PartedMediaByteSource(
             val start = position + offset
             val data = readDownloaded(fileId, start, remaining) ?: run {
                 awaitAvailable(fileId, start, remaining)
-                telegramClient.readFilePart(fileId, start, remaining)
+                trace(StreamStep.READ) { telegramClient.readFilePart(fileId, start, remaining) }
             }
-            if (data.isEmpty() || data.size.toLong() > remaining) {
-                throw IOException("Incomplete encrypted media range")
+            trace(StreamStep.READ) {
+                if (data.isEmpty() || data.size.toLong() > remaining) {
+                    throw IOException("Incomplete encrypted media range")
+                }
             }
             data.copyInto(result, destinationOffset = offset)
             offset += data.size
@@ -114,8 +122,8 @@ class PartedMediaByteSource(
     }
 
     private suspend fun readEncrypted(active: OpenPart, within: Long, count: Int): ByteArray {
-        val key = contentKey ?: throw IOException("Encryption key missing")
-        val salt = active.salt ?: throw IOException("Encrypted part has no header")
+        val key = trace(StreamStep.DECRYPT) { contentKey ?: throw IOException("Encryption key missing") }
+        val salt = trace(StreamStep.HEADER) { active.salt ?: throw IOException("Encrypted part has no header") }
         val wanted = streamCrypto.frameIndexOf(within)
 
         if (wanted != frameIndex) {
@@ -126,7 +134,7 @@ class PartedMediaByteSource(
                 active.storedSize - start
             )
             val sealed = readExact(active.fileId, start, span)
-            frame = streamCrypto.decryptFrame(key, salt, wanted, sealed)
+            frame = trace(StreamStep.DECRYPT) { streamCrypto.decryptFrame(key, salt, wanted, sealed) }
             frameIndex = wanted
         }
 
@@ -142,16 +150,17 @@ class PartedMediaByteSource(
         open?.takeIf { it.index == index }?.let { return it }
 
         val remoteFileId = part.remoteFileId
-        val info = telegramClient.resolveFile(remoteFileId)
+        val info = trace(StreamStep.RESOLVE) { telegramClient.resolveFile(remoteFileId) }
         if (!info.isDownloadingCompleted && info.downloadedPrefixSize == 0L) fresh += remoteFileId
         if (!bounded) telegramClient.claimFile(info.fileId)
         try {
             if (!info.hasLocalCopy && !bounded) {
-                telegramClient.requestFileRange(info.fileId, 0, 0)
+                trace(StreamStep.RANGE) { telegramClient.requestFileRange(info.fileId, 0, 0) }
             }
             val salt = if (encrypted) {
                 val headerSize = streamCrypto.headerSize().toLong()
-                streamCrypto.saltOf(readExact(info.fileId, 0, headerSize))
+                val header = readExact(info.fileId, 0, headerSize)
+                trace(StreamStep.HEADER) { streamCrypto.saltOf(header) }
             } else {
                 null
             }
@@ -184,7 +193,7 @@ class PartedMediaByteSource(
     }
 
     private suspend fun awaitAvailable(fileId: Int, readPosition: Long, count: Long) {
-        val info = telegramClient.getFileInfo(fileId)
+        val info = trace(StreamStep.STATE) { telegramClient.getFileInfo(fileId) }
         if (covers(info, readPosition, count)) return
 
         if (bounded) {
@@ -198,12 +207,14 @@ class PartedMediaByteSource(
             readPosition < info.downloadOffset ||
             readPosition > info.downloadOffset + info.downloadedPrefixSize
         ) {
-            telegramClient.requestFileRange(fileId, readPosition, 0)
+            trace(StreamStep.RANGE) { telegramClient.requestFileRange(fileId, readPosition, 0) }
         }
-        withTimeout(BUFFER_TIMEOUT_MS.milliseconds) {
-            while (!covers(telegramClient.getFileInfo(fileId), readPosition, count)) {
-                withTimeoutOrNull(RECHECK_INTERVAL_MS.milliseconds) {
-                    telegramClient.fileUpdates(fileId).first { covers(it, readPosition, count) }
+        trace(StreamStep.WAIT) {
+            withTimeout(BUFFER_TIMEOUT_MS.milliseconds) {
+                while (!covers(telegramClient.getFileInfo(fileId), readPosition, count)) {
+                    withTimeoutOrNull(RECHECK_INTERVAL_MS.milliseconds) {
+                        telegramClient.fileUpdates(fileId).first { covers(it, readPosition, count) }
+                    }
                 }
             }
         }

@@ -33,12 +33,12 @@ jobs:
             :shared:desktopTest --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
             --tests '*AutomaticBackupSafetyTest' --tests '*BackupHoldDrainTest' --tests '*BackupScanTest' \
             --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest' --tests '*WhatsNewNotesTest' \
-            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest'
+            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest'
       - name: Update download state tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :android:testDebugUnitTest --tests '*UpdateDownloadStateTest' --tests '*PlaybackCacheRecoveryTest'
+            :android:testDebugUnitTest --tests '*UpdateDownloadStateTest' --tests '*PlaybackCacheRecoveryTest' --tests '*RemoteFileLookupTest'
       - name: File-format regression tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \

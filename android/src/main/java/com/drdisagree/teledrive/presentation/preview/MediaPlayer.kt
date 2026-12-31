@@ -264,7 +264,7 @@ fun MediaPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                SafeLog.w(TAG, "Playback error ${error.errorCodeName}", error)
+                SafeLog.w("${TAG}_${error.errorCode}", "Playback error ${error.errorCodeName}", error)
                 when (error.errorCode) {
                     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> {
                         decoderFailed = true
