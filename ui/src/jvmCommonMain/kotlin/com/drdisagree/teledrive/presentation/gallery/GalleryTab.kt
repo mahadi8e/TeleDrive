@@ -11,7 +11,7 @@ import com.drdisagree.teledrive.resources.gallery_tab_videos
 
 enum class GalleryTab(
     val labelRes: StringResource,
-    val categories: List<FileCategory> = FileCategory.galleryMediaCategories
+    val categories: List<FileCategory> = listOf(FileCategory.IMAGE, FileCategory.VIDEO)
 ) {
     ALL(Res.string.gallery_tab_all),
     PHOTOS(Res.string.gallery_tab_photos, listOf(FileCategory.IMAGE)),

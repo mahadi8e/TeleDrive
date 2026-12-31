@@ -11,9 +11,6 @@ enum class FileCategory {
     OTHER;
 
     companion object {
-        /** Categories included in the Gallery and its albums. */
-        val galleryMediaCategories = listOf(IMAGE, VIDEO, AUDIO)
-
         private val appExtensions = setOf(
             "apk", "aab", "apks", "apkm", "xapk", "obb", "ipa",
             "exe", "msi", "msix", "msixbundle", "appx", "appxbundle",

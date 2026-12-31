@@ -152,6 +152,7 @@ import com.drdisagree.teledrive.resources.files_rename_folder
 import com.drdisagree.teledrive.resources.files_sort
 import com.drdisagree.teledrive.resources.gallery_no_media
 import com.drdisagree.teledrive.resources.gallery_photos_videos_appear_here
+import com.drdisagree.teledrive.resources.gallery_audio_appear_here
 import com.drdisagree.teledrive.resources.gallery_title
 import com.drdisagree.teledrive.resources.info_details
 import com.drdisagree.teledrive.resources.nav_gallery
@@ -933,7 +934,10 @@ fun GalleryScreen(
                         media.itemCount == 0 -> EmptyState(
                             icon = Icons.Outlined.Photo,
                             title = stringResource(Res.string.gallery_no_media),
-                            description = stringResource(Res.string.gallery_photos_videos_appear_here),
+                            description = stringResource(
+                                if (state.tab == GalleryTab.AUDIO) Res.string.gallery_audio_appear_here
+                                else Res.string.gallery_photos_videos_appear_here
+                            ),
                             modifier = Modifier.padding(top = contentTop)
                         )
 

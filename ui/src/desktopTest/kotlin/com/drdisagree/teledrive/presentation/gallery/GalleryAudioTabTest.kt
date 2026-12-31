@@ -12,13 +12,12 @@ class GalleryAudioTabTest {
         )
     }
 
-    @Test fun eachFilterSelectsOnlyItsMediaAndAllIncludesAudio() {
-        val allMedia = listOf(FileCategory.IMAGE, FileCategory.VIDEO, FileCategory.AUDIO)
-        assertEquals(allMedia, GalleryTab.ALL.categories)
+    @Test fun audioIsExclusiveToAudioTab() {
+        val photosAndVideos = listOf(FileCategory.IMAGE, FileCategory.VIDEO)
+        assertEquals(photosAndVideos, GalleryTab.ALL.categories)
         assertEquals(listOf(FileCategory.IMAGE), GalleryTab.PHOTOS.categories)
         assertEquals(listOf(FileCategory.VIDEO), GalleryTab.VIDEOS.categories)
         assertEquals(listOf(FileCategory.AUDIO), GalleryTab.AUDIO.categories)
-        assertEquals(allMedia, GalleryTab.ALBUMS.categories)
-        assertEquals(allMedia, FileCategory.galleryMediaCategories)
+        assertEquals(photosAndVideos, GalleryTab.ALBUMS.categories)
     }
 }

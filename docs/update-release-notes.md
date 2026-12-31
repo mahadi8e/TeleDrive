@@ -21,4 +21,4 @@ When an update is available, its notes take precedence over the installed notes.
 
 - What's new stays available in About, including offline.
 - Improve audio playback recovery when cached files have been removed.
-- Browse audio files in Gallery, including a dedicated Audio tab.
+- Browse audio files in a dedicated Gallery Audio tab.

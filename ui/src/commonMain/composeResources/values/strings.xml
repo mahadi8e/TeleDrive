@@ -470,7 +470,8 @@
     <string name="gallery_albums_appear_organise_media">Albums appear as you organise media into folders.</string>
     <string name="gallery_no_albums">No albums</string>
     <string name="gallery_no_media">No media</string>
-    <string name="gallery_photos_videos_appear_here">Photos, videos and audio appear here after import or backup.</string>
+    <string name="gallery_audio_appear_here">Audio files appear here after import or backup.</string>
+    <string name="gallery_photos_videos_appear_here">Photos and videos appear here after import or backup.</string>
     <string name="gallery_tab_albums">Albums</string>
     <string name="gallery_tab_all">All</string>
     <string name="gallery_tab_photos">Photos</string>
@@ -1017,7 +1018,7 @@
     <string name="about_whats_new_empty">Release notes are not available yet.</string>
     <string name="about_whats_new_close">Close</string>
     <!-- Keep in sync with the release changelog before building a new version. -->
-    <string name="about_whats_new_installed_notes">- What’s new stays available in About, including offline.\n- Improve audio playback recovery when cached files have been removed.\n- Browse audio files in Gallery, including a dedicated Audio tab.</string>
+    <string name="about_whats_new_installed_notes">- What’s new stays available in About, including offline.\n- Improve audio playback recovery when cached files have been removed.\n- Browse audio files in a dedicated Gallery Audio tab.</string>
     <string name="about_update_download">Download</string>
     <string name="about_update_install">Install</string>
     <string name="about_update_downloading">Downloading update</string>
