@@ -1023,7 +1023,7 @@
     <string name="about_whats_new_empty">Release notes are not available yet.</string>
     <string name="about_whats_new_close">Close</string>
     <!-- Keep in sync with the release changelog before building a new version. -->
-    <string name="about_whats_new_installed_notes">- Improved file transfer and audio playback recovery after restarting the app.\n- Download only files missing on the device and keep original file metadata and dates.\n- Receive notifications for new app updates, with an independent switch in About.\n- Rounded Gallery tab press feedback.</string>
+    <string name="about_whats_new_installed_notes">- Added a dedicated Music and audio permission on Android 13 and newer.\n- Fix sharing local audio by requesting permission when needed.\n- Fall back to the Telegram copy when a local media file cannot be read.\n- Improve download error diagnostics.</string>
     <string name="about_update_download">Download</string>
     <string name="about_update_install">Install</string>
     <string name="about_update_downloading">Downloading update</string>
