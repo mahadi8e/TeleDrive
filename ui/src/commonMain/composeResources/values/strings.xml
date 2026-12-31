@@ -1020,7 +1020,7 @@
     <string name="about_whats_new_empty">Release notes are not available yet.</string>
     <string name="about_whats_new_close">Close</string>
     <!-- Keep in sync with the release changelog before building a new version. -->
-    <string name="about_whats_new_installed_notes">- What’s new stays available in About, including offline.\n- Improve audio playback recovery when cached files have been removed.\n- Browse audio files in a dedicated Gallery Audio tab.</string>
+    <string name="about_whats_new_installed_notes">- Improved file transfer and audio playback recovery after restarting the app.\n- Download only files missing on the device and keep original file metadata and dates.\n- Receive notifications for new app updates, with an independent switch in About.\n- Rounded Gallery tab press feedback.</string>
     <string name="about_update_download">Download</string>
     <string name="about_update_install">Install</string>
     <string name="about_update_downloading">Downloading update</string>
