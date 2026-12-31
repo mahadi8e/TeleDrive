@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -30,22 +31,22 @@ internal fun TabButtonRow(
     backdrop: GlassBackdrop?,
     compact: Boolean
 ) {
+    // Keep the pill round while idle, checked and pressed, like the navigation indicator.
+    val pillShapes = ButtonGroupDefaults.connectedMiddleButtonShapes().copy(
+        shape = CircleShape,
+        pressedShape = CircleShape,
+        checkedShape = CircleShape
+    )
     Row(
         modifier = if (compact) Modifier else Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
-        GalleryTab.entries.forEachIndexed { index, tab ->
+        GalleryTab.entries.forEach { tab ->
             val checked = tab == selected
             ToggleButton(
                 checked = checked,
                 onCheckedChange = { onSelect(tab) },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    GalleryTab.entries.lastIndex ->
-                        ButtonGroupDefaults.connectedTrailingButtonShapes()
-
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
+                shapes = pillShapes,
                 contentPadding = PaddingValues(
                     horizontal = if (compact) COMPACT_TAB_PADDING else 4.dp,
                     vertical = 10.dp
