@@ -493,9 +493,13 @@ class FilesViewModel(
         val folderIds = folderSelection.value.toList()
         clearSelection()
         viewModelScope.launch {
-            val ids = (
+            val requested = (
                     fileIds + folderIds.flatMap { fileRepository.fileIdsInTree(it) }
                     ).distinct()
+            fileRepository.reconcileLocalCopies(requested)
+            val ids = fileRepository.getFiles(requested)
+                .filter { it.hasRemoteCopy && !it.hasLocalCopy }
+                .map { it.id }
             if (ids.isEmpty()) {
                 _messages.tryEmit(UiText.Resource(Res.string.message_nothing_to_download))
                 return@launch

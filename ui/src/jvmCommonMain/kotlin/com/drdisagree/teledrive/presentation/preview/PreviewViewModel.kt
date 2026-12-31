@@ -285,6 +285,9 @@ class PreviewViewModel(
 
     fun download(file: DriveFile) {
         viewModelScope.launch {
+            fileRepository.reconcileLocalCopies(listOf(file.id))
+            val latest = fileRepository.getFiles(listOf(file.id)).firstOrNull() ?: return@launch
+            if (latest.hasLocalCopy) return@launch
             when (val result = transferRepository.enqueueDownload(file.id)) {
                 is AppResult.Success -> _messages.tryEmit(UiText.Resource(Res.string.message_download_queued))
                 is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())

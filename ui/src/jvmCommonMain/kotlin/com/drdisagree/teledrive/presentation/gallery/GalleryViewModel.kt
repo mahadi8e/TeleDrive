@@ -185,6 +185,7 @@ class GalleryViewModel(
 
     private val selectionCapabilities: Flow<Pair<Set<String>, SelectionCapabilities>> = selection
         .flatMapLatest { ids ->
+            if (ids.isNotEmpty()) fileRepository.reconcileLocalCopies(ids.toList())
             if (inCollection && ids.isNotEmpty()) {
                 spec.flatMapLatest { fileRepository.observeFiles(it) }.map { media ->
                     val selected = media.filter { it.id in ids }
@@ -414,8 +415,16 @@ class GalleryViewModel(
         val ids = selection.value.toList()
         clearSelection()
         viewModelScope.launch {
-            ids.forEach { transferRepository.enqueueDownload(it).reportFailure() }
+            missingDownloadIds(ids).forEach { transferRepository.enqueueDownload(it).reportFailure() }
         }
+    }
+
+    private suspend fun missingDownloadIds(ids: List<String>): List<String> {
+        if (ids.isEmpty()) return emptyList()
+        fileRepository.reconcileLocalCopies(ids)
+        return fileRepository.getFiles(ids)
+            .filter { it.hasRemoteCopy && !it.hasLocalCopy }
+            .map { it.id }
     }
 
     fun uploadSelected() {
@@ -474,7 +483,7 @@ class GalleryViewModel(
 
     fun downloadAlbum(folderId: String) {
         viewModelScope.launch {
-            val ids = fileRepository.fileIdsInTree(folderId)
+            val ids = missingDownloadIds(fileRepository.fileIdsInTree(folderId))
             ids.forEach { transferRepository.enqueueDownload(it).reportFailure() }
             if (ids.isNotEmpty()) {
                 _messages.tryEmit(UiText.Resource(Res.string.files_queued_for_download, ids.size))

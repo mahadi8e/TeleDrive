@@ -9,7 +9,7 @@ import org.junit.Test
 
 class SelectionDownloadTest {
     @Test
-    fun remoteFilesCanBeDownloadedEvenWhenLocalCopyExists() {
+    fun onlyRemoteFilesWithoutLocalCopyCanBeDownloaded() {
         for (category in FileCategory.entries) {
             val file = DriveFile(
                 id = "file", folderId = null, name = "example", sizeBytes = 5,
@@ -20,7 +20,7 @@ class SelectionDownloadTest {
                 isFavorite = false, isEncrypted = false, width = null, height = null,
                 durationMs = null, trashedAt = null, createdAt = 1, modifiedAt = 1, addedAt = 1
             )
-            assertTrue(SelectionCapabilities.of(listOf(file)).canDownload)
+            assertFalse(SelectionCapabilities.of(listOf(file)).canDownload)
             assertTrue(SelectionCapabilities.of(listOf(file.copy(localPath = null))).canDownload)
             assertFalse(SelectionCapabilities.of(listOf(file.copy(chatId = null, messageId = null,
                 remoteFileId = null, remoteUniqueId = null))).canDownload)
