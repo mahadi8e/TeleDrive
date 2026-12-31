@@ -5,6 +5,7 @@ import com.drdisagree.teledrive.core.crypto.DriveKeys
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.files.PartialDownload
 import com.drdisagree.teledrive.core.telegram.TelegramClient
+import com.drdisagree.teledrive.core.telegram.downloadWithReferenceRecovery
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.data.local.dao.FilePartDao
 import com.drdisagree.teledrive.data.local.entity.FilePartEntity
@@ -40,7 +41,10 @@ class PartDownloader(
         for (part in parts.drop(resumeFrom.first)) {
             val remoteFileId = part.remoteFileId ?: error("Part ${part.partIndex + 1} is missing")
             var downloaded: String? = null
-            telegramClient.downloadDocument(remoteFileId).collect { event ->
+            var downloadedRemoteId = remoteFileId
+            telegramClient.downloadWithReferenceRecovery(
+                remoteFileId, part.chatId, part.messageId, part.remoteUniqueId
+            ) { downloadedRemoteId = it }.collect { event ->
                 when (event) {
                     is TelegramDownloadEvent.Progress ->
                         emit(PartDownloadEvent.Progress(written + event.transferredBytes.coerceAtMost(part.plainSize)))
@@ -60,7 +64,7 @@ class PartDownloader(
                     error("Part ${part.partIndex + 1} was not written completely")
                 }
             }
-            runCatching { telegramClient.deleteLocalCopy(remoteFileId) }
+            runCatching { telegramClient.deleteLocalCopy(downloadedRemoteId) }
                 .onFailure { SafeLog.w(TAG, "Could not free part ${part.partIndex + 1}", it) }
 
             written += part.plainSize

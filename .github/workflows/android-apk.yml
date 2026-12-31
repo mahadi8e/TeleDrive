@@ -33,7 +33,7 @@ jobs:
             :shared:desktopTest --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
             --tests '*AutomaticBackupSafetyTest' --tests '*BackupHoldDrainTest' --tests '*BackupScanTest' \
             --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest' --tests '*WhatsNewNotesTest' \
-            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest'
+            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest' --tests '*RemoteDownloadRecoveryTest' --tests '*UploadVerifierTest'
       - name: Update download state tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \

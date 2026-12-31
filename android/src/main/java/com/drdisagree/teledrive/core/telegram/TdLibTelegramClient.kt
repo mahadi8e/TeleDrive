@@ -10,9 +10,11 @@ import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.domain.model.Country
 import com.drdisagree.teledrive.domain.model.LinkMetadata
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CompletableDeferred
@@ -902,6 +904,8 @@ class TdLibTelegramClient(
         val thumbnail = thumbnailPath?.let {
             TdApi.InputThumbnail(TdApi.InputFileLocal(it), THUMBNAIL_EDGE, THUMBNAIL_EDGE)
         }
+        // Always send original bytes as a file, regardless of extension or MIME type.
+        // Disabling content-type detection prevents Telegram media conversion.
         val content = TdApi.InputMessageDocument(
             TdApi.InputFileLocal(localPath),
             thumbnail,
@@ -965,7 +969,7 @@ class TdLibTelegramClient(
         val pending: TdApi.Message =
             paced { send(TdApi.SendMessage(chatId, null, null, null, null, content)) }
         sentMessageId = pending.id
-        pendingFile.complete((pending.content as? TdApi.MessageDocument)?.document?.document?.id)
+        pendingFile.complete(pending.content.primaryTransferFile()?.id)
         pendingMessageId.complete(pending.id)
         trySend(TelegramUploadEvent.Started(pending.id))
 
@@ -1034,6 +1038,17 @@ class TdLibTelegramClient(
         callbackFlow<TelegramDownloadEvent> {
             val subscribed = CompletableDeferred<Unit>()
             val downloadedFileId = CompletableDeferred<Int>()
+            val completed = AtomicBoolean(false)
+
+            suspend fun completeIfReady(file: TdApi.File): Boolean {
+                val path = file.readyPath() ?: return false
+                if (completed.compareAndSet(false, true)) {
+                    // Completion must not be discarded when the progress buffer is full.
+                    send(TelegramDownloadEvent.Completed(path, file.size))
+                    close()
+                }
+                return true
+            }
 
             val job = launch {
                 updates.onSubscription { subscribed.complete(Unit) }
@@ -1041,13 +1056,7 @@ class TdLibTelegramClient(
                     .filter { it.file.id == downloadedFileId.await() }
                     .collect { update ->
                         val local = update.file.local
-                        val readyPath = update.file.readyPath()
-                        if (readyPath != null) {
-                            trySend(
-                                TelegramDownloadEvent.Completed(readyPath, update.file.size)
-                            )
-                            close()
-                        } else {
+                        if (!completeIfReady(update.file) && !completed.get()) {
                             trySend(
                                 TelegramDownloadEvent.Progress(
                                     local?.downloadedSize ?: 0,
@@ -1065,40 +1074,39 @@ class TdLibTelegramClient(
             downloadedFileId.complete(fileId)
             claimFile(fileId)
             try {
-                file.readyPath()?.let { path ->
-                    trySend(TelegramDownloadEvent.Completed(path, file.size))
-                    close()
-                }
+                completeIfReady(file)
 
-                if (!isClosedForSend) {
+                if (!isClosedForSend && !completed.get()) {
                     if (file.local?.isDownloadingCompleted == true) {
                         send<TdApi.Ok>(TdApi.DeleteFile(fileId))
                     }
                     val started: TdApi.File =
                         send(TdApi.DownloadFile(fileId, DOWNLOAD_PRIORITY, 0, 0, false))
-                    started.readyPath()?.let { path ->
-                        trySend(TelegramDownloadEvent.Completed(path, started.size))
-                        close()
-                    }
+                    completeIfReady(started)
                 }
 
                 val resumer = launch {
                     while (true) {
                         delay(DOWNLOAD_RESUME_INTERVAL_MS)
-                        val current = runCatching { send<TdApi.File>(TdApi.GetFile(fileId)) }.getOrNull()
-                            ?: continue
-                        if (current.local?.isDownloadingCompleted == true) break
-                        if (current.local?.isDownloadingActive != true) {
-                            SafeLog.w(
-                                TAG,
-                                "Download of file $fileId stalled at " +
-                                        "${current.local?.downloadedSize ?: 0} of ${current.size}, restarting"
-                            )
-                            runCatching {
-                                send<TdApi.File>(
+                        try {
+                            val current = send<TdApi.File>(TdApi.GetFile(fileId))
+                            // An UpdateFile can be lost; polling must deliver completion too.
+                            if (completeIfReady(current) || completed.get()) break
+                            if (current.local?.isDownloadingActive != true) {
+                                if (current.local?.isDownloadingCompleted == true) {
+                                    send<TdApi.Ok>(TdApi.DeleteFile(fileId))
+                                }
+                                val restarted = send<TdApi.File>(
                                     TdApi.DownloadFile(fileId, DOWNLOAD_PRIORITY, 0, 0, false)
                                 )
-                            }.onFailure { SafeLog.w(TAG, "Download restart of file $fileId failed", it) }
+                                if (completeIfReady(restarted)) break
+                            }
+                        } catch (failure: TelegramException) {
+                            SafeLog.w("TdDownloadRestart_${failure.code}", "Remote download restart failed", failure)
+                            if (!completed.get() && (failure.code == 400 || failure.code == 404)) {
+                                close(failure)
+                                break
+                            }
                         }
                     }
                 }
@@ -1246,9 +1254,13 @@ class TdLibTelegramClient(
         )
     )
 
-    override suspend fun getDocument(chatId: Long, messageId: Long): RemoteDocument? =
-        runCatching { send(TdApi.GetMessage(chatId, messageId)).toRemoteDocument() }
-            .getOrNull()
+    override suspend fun getDocument(chatId: Long, messageId: Long): RemoteDocument? = try {
+        send(TdApi.GetMessage(chatId, messageId)).toRemoteDocument()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
 
     override suspend fun editCaption(chatId: Long, messageId: Long, caption: String) {
         requireSafeDestination(chatId)
@@ -1353,6 +1365,15 @@ class TdLibTelegramClient(
         downloadedPrefixSize = local?.downloadedPrefixSize ?: 0
     )
 
+    private fun TdApi.MessageContent.primaryTransferFile(): TdApi.File? = when (this) {
+        is TdApi.MessageDocument -> document.document
+        is TdApi.MessageAudio -> audio.audio
+        is TdApi.MessageVideo -> video.video
+        is TdApi.MessagePhoto -> photo.sizes.maxByOrNull { it.photo.size }?.photo
+        is TdApi.MessageAnimation -> animation.animation
+        else -> null
+    }
+
     private fun TdApi.Message.toRemoteDocument(): RemoteDocument? = when (val body = content) {
         is TdApi.MessageDocument -> remoteDocument(
             file = body.document.document,
@@ -1376,6 +1397,14 @@ class TdLibTelegramClient(
             mimeType = body.video.mimeType,
             caption = body.caption?.text.orEmpty(),
             miniThumbnail = body.video.minithumbnail?.data
+        )
+
+        is TdApi.MessageAnimation -> remoteDocument(
+            file = body.animation.animation,
+            fileName = body.animation.fileName,
+            mimeType = body.animation.mimeType,
+            caption = body.caption?.text.orEmpty(),
+            miniThumbnail = body.animation.minithumbnail?.data
         )
 
         is TdApi.MessagePhoto -> body.photo.sizes.maxByOrNull { it.photo.size }?.let { size ->

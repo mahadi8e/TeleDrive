@@ -16,6 +16,7 @@ import com.drdisagree.teledrive.core.files.PartialDownload
 import com.drdisagree.teledrive.core.media.ThumbnailStore
 import com.drdisagree.teledrive.core.publish.PublishScheduler
 import com.drdisagree.teledrive.core.telegram.TelegramClient
+import com.drdisagree.teledrive.core.telegram.downloadWithReferenceRecovery
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.core.telegram.TelegramException
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
@@ -579,7 +580,10 @@ class TransferExecutor(
         return try {
             var outcome: TransferOutcome =
                 TransferOutcome.Failed(messages.downloadEnded)
-            telegramClient.downloadDocument(remoteFileId)
+            var downloadedRemoteId = remoteFileId
+            telegramClient.downloadWithReferenceRecovery(
+                remoteFileId, entity.chatId, entity.messageId, entity.remoteUniqueId
+            ) { downloadedRemoteId = it }
                 .failWhenIdle(messages.downloadStalled)
                 .collect { event ->
                     currentCoroutineContext().ensureActive()
@@ -597,7 +601,7 @@ class TransferExecutor(
                         is TelegramDownloadEvent.Completed -> {
                             outcome = finalizeDownload(transfer, entity.id, event.localPath)
                             if (outcome == TransferOutcome.Completed) {
-                                runCatching { telegramClient.deleteLocalCopy(remoteFileId) }
+                                runCatching { telegramClient.deleteLocalCopy(downloadedRemoteId) }
                             }
                         }
                     }

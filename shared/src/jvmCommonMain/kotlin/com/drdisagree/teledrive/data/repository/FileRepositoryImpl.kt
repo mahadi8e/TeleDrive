@@ -21,6 +21,7 @@ import com.drdisagree.teledrive.core.files.NoteStore
 import com.drdisagree.teledrive.core.media.MediaMetadataExtractor
 import com.drdisagree.teledrive.core.publish.PublishScheduler
 import com.drdisagree.teledrive.core.telegram.TelegramClient
+import com.drdisagree.teledrive.core.telegram.downloadWithReferenceRecovery
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.core.telegram.TelegramException
 import com.drdisagree.teledrive.core.transfer.PreviewUploader
@@ -739,7 +740,9 @@ class FileRepositoryImpl(
     private suspend fun fetchNoteBody(entity: FileEntity): String? {
         val remoteFileId = entity.remoteFileId ?: return null
         var downloaded: String? = null
-        telegramClient.downloadDocument(remoteFileId).collect { event ->
+        telegramClient.downloadWithReferenceRecovery(
+            remoteFileId, entity.chatId, entity.messageId, entity.remoteUniqueId
+        ).collect { event ->
             if (event is TelegramDownloadEvent.Completed) downloaded = event.localPath
         }
         val source = downloaded?.let(::File)?.takeIf { it.exists() } ?: return null
