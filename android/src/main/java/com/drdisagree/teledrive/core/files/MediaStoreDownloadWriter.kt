@@ -3,6 +3,8 @@ package com.drdisagree.teledrive.core.files
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
@@ -37,6 +39,26 @@ class MediaStoreDownloadWriter(
         }
 
     override fun downloadRoot(): File = directoryFor(null)
+
+    override fun restoreOriginalMetadata(path: String, mimeType: String, modifiedAt: Long) {
+        runCatching {
+            val actualPath = if (path.startsWith("content://")) {
+                context.contentResolver.query(
+                    Uri.parse(path), arrayOf(MediaStore.MediaColumns.DATA), null, null, null
+                )?.use { if (it.moveToFirst()) it.getString(0) else null }
+            } else path
+            val file = actualPath?.let(::File)?.takeIf { it.isFile } ?: return@runCatching
+            if (modifiedAt > 0L && !file.setLastModified(modifiedAt)) {
+                SafeLog.w(TAG, "Original modification time could not be restored")
+            }
+            if (MimeTypes.isImage(mimeType) || MimeTypes.isVideo(mimeType) || MimeTypes.isAudio(mimeType)) {
+                // Android indexes Date Taken from the original image/video bytes; no EXIF rewrite.
+                MediaScannerConnection.scanFile(
+                    context, arrayOf(file.absolutePath), arrayOf(mimeType), null
+                )
+            }
+        }.onFailure { SafeLog.w(TAG, "Original download metadata could not be restored", it) }
+    }
 
     override fun openPartial(
         fileName: String,

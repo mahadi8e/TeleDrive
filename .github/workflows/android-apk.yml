@@ -33,7 +33,7 @@ jobs:
             :shared:desktopTest --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
             --tests '*AutomaticBackupSafetyTest' --tests '*BackupHoldDrainTest' --tests '*BackupScanTest' \
             --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest' --tests '*WhatsNewNotesTest' \
-            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest' --tests '*RemoteDownloadRecoveryTest' --tests '*UploadVerifierTest'
+            --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest' --tests '*RemoteDownloadRecoveryTest' --tests '*UploadVerifierTest' --tests '*DownloadMetadataTest'
       - name: Update download state tests
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
@@ -43,7 +43,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest' --tests '*GalleryAudioTabTest'
+            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest' --tests '*GalleryAudioTabTest' --tests '*SelectionDownloadTest'
       - name: Build FFmpeg audio decoder
         uses: ./.github/actions/build-ffmpeg-decoder
       - name: Build unsigned universal APK

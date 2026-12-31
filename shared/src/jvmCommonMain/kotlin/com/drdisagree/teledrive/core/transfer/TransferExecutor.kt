@@ -700,6 +700,7 @@ class TransferExecutor(
         val existing = withContext(Dispatchers.IO) {
             downloadWriter.findCopy(entity.name, folderPath, entity.sizeBytes, contentHash)
         } ?: return null
+        restoreDownloadMetadata(entity, existing)
         fileDao.setLocalPath(entity.id, existing)
         transferDao.setCompleted(transfer.id, System.currentTimeMillis())
         return TransferOutcome.Completed
@@ -724,6 +725,7 @@ class TransferExecutor(
             return TransferOutcome.Failed(messages.verifyFailed)
         }
         val savedPath = target.finish() ?: return TransferOutcome.Failed(messages.saveFailed)
+        restoreDownloadMetadata(entity, savedPath)
         transferDao.setLocalPath(transfer.id, null)
         fileDao.setLocalPath(entity.id, savedPath)
         transferDao.setCompleted(transfer.id, System.currentTimeMillis())
@@ -797,9 +799,16 @@ class TransferExecutor(
             }
         )
 
+        restoreDownloadMetadata(entity, savedPath)
         fileDao.setLocalPath(fileId, savedPath)
         transferDao.setCompleted(transfer.id, System.currentTimeMillis())
         return TransferOutcome.Completed
+    }
+
+    private suspend fun restoreDownloadMetadata(entity: FileEntity, path: String) {
+        withContext(Dispatchers.IO) {
+            downloadWriter.restoreOriginalMetadata(path, entity.mimeType, entity.modifiedAt)
+        }
     }
 
     /**

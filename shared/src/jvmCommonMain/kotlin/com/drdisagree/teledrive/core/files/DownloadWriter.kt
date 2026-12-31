@@ -28,5 +28,17 @@ interface DownloadWriter {
         contentHash: String
     ): String? = null
 
+    /**
+     * The original embedded metadata is already in the copied bytes. Restore the filesystem
+     * modification time separately, without rewriting the content or failing a valid download
+     * on filesystems that do not allow timestamp changes.
+     */
+    fun restoreOriginalMetadata(path: String, mimeType: String, modifiedAt: Long) {
+        if (modifiedAt <= 0L) return
+        runCatching {
+            File(path).takeIf { it.isFile }?.setLastModified(modifiedAt)
+        }
+    }
+
     fun downloadRoot(): File? = null
 }

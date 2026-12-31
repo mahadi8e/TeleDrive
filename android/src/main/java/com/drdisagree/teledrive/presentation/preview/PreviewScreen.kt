@@ -519,7 +519,8 @@ fun PreviewScreen(
                                                         }
                                                     )
                                                 }
-                                                if (currentFile.hasRemoteCopy && !currentFile.hasLocalCopy) {
+                                                // A local copy does not replace the user's ability to download the backup.
+                                                if (currentFile.hasRemoteCopy) {
                                                     DropdownMenuItem(
                                                         text = { Text(stringResource(Res.string.common_download)) },
                                                         onClick = {
