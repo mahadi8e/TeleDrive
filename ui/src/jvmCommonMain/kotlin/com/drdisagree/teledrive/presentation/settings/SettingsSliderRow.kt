@@ -29,7 +29,8 @@ fun SettingsSliderRow(
     onChange: (Int) -> Unit,
     valueLabel: @Composable (Int) -> String = { it.toString() },
     icon: ImageVector? = null,
-    showRangeLabels: Boolean = false
+    showRangeLabels: Boolean = false,
+    stepSize: Int = 1
 ) {
     var position by remember(value) { mutableFloatStateOf(value.toFloat()) }
     Row(
@@ -64,7 +65,7 @@ fun SettingsSliderRow(
                     if (picked != value) onChange(picked)
                 },
                 valueRange = range.first.toFloat()..range.last.toFloat(),
-                steps = (range.last - range.first - 1).coerceAtLeast(0),
+                steps = ((range.last - range.first) / stepSize.coerceAtLeast(1) - 1).coerceAtLeast(0),
                 modifier = Modifier.semantics { contentDescription = title }
             )
             if (showRangeLabels) {
@@ -81,3 +82,4 @@ fun SettingsSliderRow(
         }
     }
 }
+

@@ -79,6 +79,7 @@ object PreferenceKeys {
 
     val BACKGROUND_PLAYBACK = booleanPreferencesKey("background_playback")
     val RESUME_PLAYBACK = booleanPreferencesKey("resume_playback")
+    val AUDIO_BUFFER_SECONDS = intPreferencesKey("audio_buffer_seconds")
     val VIDEO_DOUBLE_TAP_SEEK_SECONDS = intPreferencesKey("video_double_tap_seek_seconds")
     val STREAM_BEFORE_DOWNLOAD = booleanPreferencesKey("stream_before_download")
     val PREFERRED_AUDIO_LANGUAGE = stringPreferencesKey("preferred_audio_language")
@@ -91,3 +92,4 @@ object PreferenceKeys {
     val ALLOW_METERED_TRANSFERS = booleanPreferencesKey("allow_metered_transfers")
     val DEBUG_LOGGING = booleanPreferencesKey("debug_logging")
 }
+

@@ -24,9 +24,14 @@ import com.drdisagree.teledrive.domain.repository.TelegramAuthRepository
 import com.drdisagree.teledrive.domain.repository.PlaybackPositionRepository
 import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.AudioPlaybackOrder
+import com.drdisagree.teledrive.domain.model.AudioBufferTime
+import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.delay
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.presentation.MainActivity
 import com.drdisagree.teledrive.presentation.preview.PreviewContentResolver
@@ -49,6 +54,7 @@ class AudioPlaybackService : MediaSessionService() {
     private val activeChannel: ActiveChannel by inject()
     private val auth: TelegramAuthRepository by inject()
     private val positions: PlaybackPositionRepository by inject()
+    private val settings: SettingsRepository by inject()
     private var currentTrackWatch: Job? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaSession? = null
@@ -80,7 +86,9 @@ class AudioPlaybackService : MediaSessionService() {
             }
         }
         var newQueuePending = false
-        var preloading = false
+        var bufferSeconds: Int? = null
+        var preloadTargetUs = C.TIME_UNSET
+        var preloadWakeup: Job? = null
         fun planShuffle() {
             if (!player.shuffleModeEnabled || player.mediaItemCount == 0) return
             val order = AudioPlaybackOrder.shuffledIndices(
@@ -89,19 +97,39 @@ class AudioPlaybackService : MediaSessionService() {
             player.setShuffleOrder(ShuffleOrder.DefaultShuffleOrder(order, Random.nextLong()))
         }
         fun refreshPreloading() {
+            preloadWakeup?.cancel()
+            preloadWakeup = null
             val active = player.playbackState == Player.STATE_READY ||
                 player.playbackState == Player.STATE_BUFFERING
-            val shouldPreload = AudioPlaybackOrder.shouldPreload(
+            val seconds = bufferSeconds
+            val eligible = seconds != null && AudioPlaybackOrder.shouldPreload(
                 player.playWhenReady, active, player.repeatMode == Player.REPEAT_MODE_ONE,
                 player.mediaItemCount > 1 && player.hasNextMediaItem()
             )
-            if (shouldPreload == preloading) return
-            preloading = shouldPreload
-            // Media3 gives current playback priority; only the next item is buffered ahead.
-            // This shares the real queue/stream and never creates an exported audio file.
-            player.setPreloadConfiguration(if (shouldPreload)
-                ExoPlayer.PreloadConfiguration(NEXT_AUDIO_PRELOAD_US)
-            else ExoPlayer.PreloadConfiguration.DEFAULT)
+            val untilPreload = if (eligible && seconds != null) {
+                AudioBufferTime.delayUntilPreloadMs(
+                    player.duration, player.currentPosition, player.playbackParameters.speed, seconds
+                )
+            } else null
+            val targetUs = if (untilPreload == 0L && seconds != null) {
+                AudioBufferTime.targetDurationUs(seconds)
+            } else C.TIME_UNSET
+            if (targetUs != preloadTargetUs) {
+                preloadTargetUs = targetUs
+                // Media3 gives current playback priority and buffers the real next queue item.
+                player.setPreloadConfiguration(if (targetUs != C.TIME_UNSET)
+                    ExoPlayer.PreloadConfiguration(targetUs)
+                else ExoPlayer.PreloadConfiguration.DEFAULT)
+            }
+            // One cancellable wake-up, only while playing. Seeks, pause, speed changes,
+            // queue changes and new preferences all recalculate the deadline via onEvents.
+            if (player.isPlaying && untilPreload != null && untilPreload > 0L) {
+                preloadWakeup = scope.launch {
+                    delay(untilPreload)
+                    preloadWakeup = null
+                    refreshPreloading()
+                }
+            }
         }
         player.addListener(object : Player.Listener {
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -157,6 +185,13 @@ class AudioPlaybackService : MediaSessionService() {
                 }
             }).build()
         scope.launch {
+            settings.preferences.map { AudioBufferTime.validated(it.audioBufferSeconds) }
+                .distinctUntilChanged().collect { seconds ->
+                    bufferSeconds = seconds
+                    refreshPreloading()
+                }
+        }
+        scope.launch {
             appLock.locked.collect { locked ->
                 if (locked) {
                     clearQueue()
@@ -178,7 +213,6 @@ class AudioPlaybackService : MediaSessionService() {
 
     companion object {
         private const val AUDIO_BUFFER_BYTES = 12 * 1024 * 1024
-        private const val NEXT_AUDIO_PRELOAD_US = 20_000_000L
     }
 
     override fun onDestroy() {

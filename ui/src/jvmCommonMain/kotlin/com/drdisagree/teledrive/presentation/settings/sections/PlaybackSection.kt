@@ -3,12 +3,16 @@ package com.drdisagree.teledrive.presentation.settings.sections
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Downloading
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.TouchApp
 import com.drdisagree.teledrive.domain.model.VideoDoubleTapSeek
+import com.drdisagree.teledrive.domain.model.AudioBufferTime
 import com.drdisagree.teledrive.presentation.settings.SettingsSliderRow
 import com.drdisagree.teledrive.resources.settings_video_double_tap_seek
 import com.drdisagree.teledrive.resources.settings_video_seek_seconds
+import com.drdisagree.teledrive.resources.settings_audio_buffer_time
+import com.drdisagree.teledrive.resources.settings_audio_buffer_two_minutes
 import androidx.compose.runtime.Composable
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.settings.SettingsGroup
@@ -60,6 +64,21 @@ internal fun PlaybackSection(state: SettingsUiState, viewModel: SettingsViewMode
                 }
             )
         }
+        add(visible = capabilities.supportsAudioBufferTime) {
+            SettingsSliderRow(
+                icon = Icons.Filled.Timelapse,
+                title = stringResource(Res.string.settings_audio_buffer_time),
+                value = AudioBufferTime.validated(prefs.audioBufferSeconds),
+                range = AudioBufferTime.range,
+                onChange = { seconds -> viewModel.update { it.copy(audioBufferSeconds = seconds) } },
+                valueLabel = {
+                    if (it == 120) stringResource(Res.string.settings_audio_buffer_two_minutes)
+                    else stringResource(Res.string.settings_video_seek_seconds, it)
+                },
+                showRangeLabels = true,
+                stepSize = AudioBufferTime.STEP_SECONDS
+            )
+        }
         add(visible = capabilities.supportsVideoDoubleTapSeek) {
             SettingsSliderRow(
                 icon = Icons.Filled.TouchApp,
@@ -73,3 +92,4 @@ internal fun PlaybackSection(state: SettingsUiState, viewModel: SettingsViewMode
         }
     }
 }
+

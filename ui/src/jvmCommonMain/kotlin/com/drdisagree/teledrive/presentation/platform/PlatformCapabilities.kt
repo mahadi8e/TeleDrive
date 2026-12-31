@@ -14,6 +14,8 @@ interface PlatformCapabilities {
 
     val supportsBackgroundPlayback: Boolean
 
+    val supportsAudioBufferTime: Boolean get() = false
+
     val supportsVideoDoubleTapSeek: Boolean get() = false
 
     val supportsStartWithComputer: Boolean
@@ -36,3 +38,4 @@ interface PlatformCapabilities {
 val LocalPlatformCapabilities = staticCompositionLocalOf<PlatformCapabilities> {
     error("PlatformCapabilities is not provided")
 }
+

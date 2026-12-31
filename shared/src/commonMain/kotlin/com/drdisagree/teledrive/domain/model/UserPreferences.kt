@@ -82,7 +82,8 @@ data class UserPreferences(
     val proxyEnabled: Boolean = false,
     val activeProxyId: String = "",
     val videoDoubleTapSeekSeconds: Int = VideoDoubleTapSeek.DEFAULT_SECONDS,
-    val updateNotificationsEnabled: Boolean = true
+    val updateNotificationsEnabled: Boolean = true,
+    val audioBufferSeconds: Int = AudioBufferTime.DEFAULT_SECONDS
 )
 
 /** Legacy rows without a recorded origin need both automatic permissions. */
@@ -91,3 +92,4 @@ fun UserPreferences.permitsBackup(trigger: BackupTrigger?): Boolean = when (trig
     BackupTrigger.SCHEDULED -> onboardingComplete && autoBackupEnabled
     BackupTrigger.AUTOMATIC, null -> onboardingComplete && autoBackupEnabled && instantBackupEnabled
 }
+
