@@ -3,6 +3,8 @@ package com.drdisagree.teledrive.core.update
 import com.drdisagree.teledrive.core.common.SafeLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.net.HttpURLConnection
@@ -18,6 +20,9 @@ class UpdateChecker(
     private val project: String = "Mahmud0808/TeleDrive",
     val checkOnForeground: Boolean = false
 ) {
+    private val _availableRelease = MutableStateFlow<AppRelease?>(null)
+    val availableRelease = _availableRelease.asStateFlow()
+
     private val releasesUrl = "https://api.github.com/repos/$project/releases/latest"
 
 
@@ -30,20 +35,56 @@ class UpdateChecker(
             return@withContext Result.failure(it)
         }
 
-        if (release.draft || release.preRelease) return@withContext Result.success(null)
+        if (release.draft || release.preRelease) {
+            _availableRelease.value = null
+            return@withContext Result.success(null)
+        }
         val latest = release.tag.removePrefix("v").trim()
-        if (!isNewer(latest, currentVersion)) return@withContext Result.success(null)
+        if (!isNewer(latest, currentVersion)) {
+            _availableRelease.value = null
+            return@withContext Result.success(null)
+        }
 
-        Result.success(
-            AppRelease(
-                version = latest,
-                notes = release.body.orEmpty().trim(),
-                pageUrl = release.pageUrl,
-                androidApk = if (project.equals(AppLinks.ANDROID_PROJECT, ignoreCase = true)) {
-                    selectAndroidUpdateAsset(release)
-                } else null
-            )
+        val available = AppRelease(
+            version = latest,
+            notes = release.body.orEmpty().trim(),
+            pageUrl = release.pageUrl,
+            androidApk = if (project.equals(AppLinks.ANDROID_PROJECT, ignoreCase = true)) {
+                selectAndroidUpdateAsset(release)
+            } else null
         )
+        _availableRelease.value = available
+        Result.success(available)
+    }
+
+    /** Older CDN manifests may omit the body. Fetch this exact tag only on request. */
+    suspend fun notesForRelease(release: AppRelease): String = withContext(Dispatchers.IO) {
+        if (release.notes.isNotBlank()) return@withContext release.notes
+        if (!project.equals(AppLinks.ANDROID_PROJECT, ignoreCase = true) ||
+            !release.version.matches(Regex("[0-9]+\\.[0-9]+\\.[0-9]+"))
+        ) return@withContext ""
+        val current = _availableRelease.value
+        if (current != null && current.version == release.version && current.notes.isNotBlank()) {
+            return@withContext current.notes
+        }
+        try {
+            val json = Json { ignoreUnknownKeys = true }
+            val tagged = json.decodeFromString(
+                GitHubRelease.serializer(),
+                fetchLatest("https://api.github.com/repos/$project/releases/tags/v${release.version}")
+            )
+            if (tagged.tag != "v${release.version}" || tagged.draft || tagged.preRelease ||
+                tagged.pageUrl != release.pageUrl
+            ) return@withContext ""
+            val notes = tagged.body.orEmpty().trim()
+            _availableRelease.compareAndSet(current, current?.takeIf { it.version == release.version }
+                ?.copy(notes = notes) ?: current)
+            notes
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ""
+        }
     }
 
     private fun fetchLatest(url: String): String {

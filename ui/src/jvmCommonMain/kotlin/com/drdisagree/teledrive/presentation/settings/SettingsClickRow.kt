@@ -26,7 +26,8 @@ fun SettingsClickRow(
     titleColor: Color? = null,
     trailing: (@Composable () -> Unit)? = null,
     icon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    below: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -52,6 +53,7 @@ fun SettingsClickRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            below?.invoke()
         }
         trailing?.let {
             Spacer(Modifier.width(16.dp))

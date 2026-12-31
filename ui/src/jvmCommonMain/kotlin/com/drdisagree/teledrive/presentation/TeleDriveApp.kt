@@ -9,9 +9,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -25,7 +22,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.core.files.PendingShare
-import com.drdisagree.teledrive.core.update.AppRelease
 import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.presentation.applock.LockScreen
@@ -44,8 +40,6 @@ import com.drdisagree.teledrive.presentation.platform.LocalAppUpdateInstaller
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.theme.TeleDriveTheme
 import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import com.drdisagree.teledrive.presentation.common.platformConfiguration
 import com.drdisagree.teledrive.presentation.scaffold.MainScaffold
@@ -60,25 +54,12 @@ fun TeleDriveApp(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val updateInstaller = LocalAppUpdateInstaller.current
-    val appScope = rememberCoroutineScope()
-    var restoredUpdate by remember { mutableStateOf<AppRelease?>(null) }
 
-    DisposableEffect(lifecycleOwner, updateInstaller) {
+    DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> viewModel.onAppStopped()
-                Lifecycle.Event.ON_START -> {
-                    viewModel.onAppStarted()
-                    appScope.launch {
-                        restoredUpdate = try {
-                            updateInstaller?.pendingRelease()
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            null
-                        }
-                    }
-                }
+                Lifecycle.Event.ON_START -> viewModel.onAppStarted()
                 else -> Unit
             }
         }
@@ -180,18 +161,16 @@ fun TeleDriveApp(
                     onDismiss = viewModel::dismissDamagedUploads
                 )
             }
-            (restoredUpdate ?: pendingUpdate)?.takeIf { !state.loading && !state.locked && state.onboardingComplete }?.let { release ->
+            pendingUpdate?.takeIf { updateInstaller == null && !state.loading && !state.locked && state.onboardingComplete }?.let { release ->
                 UpdateDialog(
                     currentVersion = LocalAppVersion.current,
                     onOpenUrl = urlOpener::open,
                     release = release,
                     onDownload = {
-                        restoredUpdate = null
                         viewModel.dismissUpdate()
                         urlOpener.open(release.pageUrl)
                     },
                     onDismiss = {
-                        restoredUpdate = null
                         viewModel.dismissUpdate()
                     }
                 )

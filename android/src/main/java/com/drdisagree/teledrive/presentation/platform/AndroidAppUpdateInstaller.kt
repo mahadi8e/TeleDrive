@@ -40,11 +40,24 @@ class AndroidAppUpdateInstaller(private val context: Context) : AppUpdateInstall
         val pending = readPending() ?: return@withContext null
         val asset = pending.asset
         if (!newerThanInstalled(asset.version, BuildConfig.VERSION_NAME)) return@withContext null
-        AppRelease(asset.version, "", "${AppLinks.RELEASES}/tag/v${asset.version}", asset)
+        AppRelease(asset.version, prefs.getString("notes", "").orEmpty(), "${AppLinks.RELEASES}/tag/v${asset.version}", asset)
     }
 
     override suspend fun status(asset: AndroidUpdateAsset): UpdateDownloadState = withContext(Dispatchers.IO) {
         statusInternal(asset)
+    }
+
+    override suspend fun snapshot(asset: AndroidUpdateAsset): UpdateDownloadSnapshot = withContext(Dispatchers.IO) {
+        val state = statusInternal(asset)
+        val percent = when (state) {
+            UpdateDownloadState.READY -> 100
+            UpdateDownloadState.DOWNLOADING -> updateDownloadPercent(
+                maxOf(apk(asset).length(), File(directory, "partial-${apk(asset).name}").length()),
+                asset.sizeBytes
+            )
+            else -> null
+        }
+        UpdateDownloadSnapshot(state, percent)
     }
 
     private fun statusInternal(asset: AndroidUpdateAsset): UpdateDownloadState {
@@ -53,14 +66,17 @@ class AndroidAppUpdateInstaller(private val context: Context) : AppUpdateInstall
         return classifyUpdateWork(state, apk(asset).isFile && apk(asset).length() == asset.sizeBytes)
     }
 
-    // Once tapped, complete the enqueue even if the dialog/activity closes immediately.
-    override suspend fun start(asset: AndroidUpdateAsset): UpdateDownloadState =
+    override suspend fun start(asset: AndroidUpdateAsset): UpdateDownloadState = start(asset, "")
+
+    // Once tapped, complete the enqueue even if the screen/activity closes immediately.
+    override suspend fun start(asset: AndroidUpdateAsset, notes: String): UpdateDownloadState =
         withContext(NonCancellable + Dispatchers.IO) {
             lock.withLock {
                 if (!validAsset(asset)) return@withLock UpdateDownloadState.FAILED
                 try {
                     val current = statusInternal(asset)
                     if (current == UpdateDownloadState.DOWNLOADING || current == UpdateDownloadState.READY) {
+                        if (notes.isNotBlank()) prefs.edit().putString("notes", notes).apply()
                         return@withLock current
                     }
                     readPending()?.takeIf { it.asset != asset }?.let { old ->
@@ -80,6 +96,7 @@ class AndroidAppUpdateInstaller(private val context: Context) : AppUpdateInstall
                         .putString("url", asset.downloadUrl)
                         .putLong("size", asset.sizeBytes)
                         .putString("sha256", asset.sha256)
+                        .putString("notes", notes)
                         .commit())
                     workManager.enqueueUniqueWork(
                         UpdateDownloadWorker.UNIQUE_NAME, ExistingWorkPolicy.REPLACE, request
@@ -169,3 +186,7 @@ internal fun classifyUpdateWork(state: WorkInfo.State?, readyFile: Boolean): Upd
     state == WorkInfo.State.FAILED || state == WorkInfo.State.CANCELLED -> UpdateDownloadState.FAILED
     else -> UpdateDownloadState.DOWNLOADING
 }
+
+/** 100% is reserved for the verified, ready APK. */
+internal fun updateDownloadPercent(bytes: Long, total: Long): Int? =
+    if (total <= 0) null else (bytes.coerceIn(0, total) * 100 / total).toInt().coerceIn(0, 99)

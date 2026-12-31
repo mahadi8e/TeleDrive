@@ -59,6 +59,8 @@ import com.drdisagree.teledrive.presentation.components.enterFromSideOnly
 import com.drdisagree.teledrive.presentation.files.fab.FilesFabHost
 import com.drdisagree.teledrive.presentation.files.fab.FilesFabState
 import com.drdisagree.teledrive.presentation.files.fab.LocalFilesFab
+import com.drdisagree.teledrive.presentation.platform.LocalAppUpdateInstaller
+import com.drdisagree.teledrive.presentation.settings.SettingsSectionType
 import com.drdisagree.teledrive.presentation.navigation.AppNavHost
 import com.drdisagree.teledrive.presentation.navigation.BottomBarHeight
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarHeight
@@ -82,6 +84,7 @@ internal fun MainScaffold(
     driveMissing: Flow<Unit>
 ) {
     val navController = rememberNavController()
+    val hasInAppUpdater = LocalAppUpdateInstaller.current != null
     val tabSwitch = remember { TabSwitch() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
@@ -136,7 +139,14 @@ internal fun MainScaffold(
                 Route.NoteEditor(sharedText = pendingShare.text.value)
             )
 
-            NotificationDestinations.UPDATE -> onUpdateRequested()
+            NotificationDestinations.UPDATE -> {
+                if (hasInAppUpdater) {
+                    navController.navigate(Route.SettingsSection(SettingsSectionType.ABOUT.name)) {
+                        launchSingleTop = true
+                    }
+                }
+                onUpdateRequested()
+            }
 
             else -> Unit
         }
