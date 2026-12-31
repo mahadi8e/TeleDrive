@@ -1147,7 +1147,13 @@ class TdLibTelegramClient(
         send(TdApi.GetFile(fileId)).toInfo()
 
     override suspend fun requestFileRange(fileId: Int, offset: Long, limit: Long) {
-        send(TdApi.DownloadFile(fileId, STREAM_PRIORITY, offset, limit, false))
+        // A TDLib file can remain marked completed after cache removal. As in full downloads,
+        // clear only that invalid local record before asking TDLib for bytes again.
+        val current = send<TdApi.File>(TdApi.GetFile(fileId))
+        if (current.local?.isDownloadingCompleted == true && current.readyPath() == null) {
+            send<TdApi.Ok>(TdApi.DeleteFile(fileId))
+        }
+        send<TdApi.File>(TdApi.DownloadFile(fileId, STREAM_PRIORITY, offset, limit, false))
     }
 
     override suspend fun readFilePart(fileId: Int, offset: Long, count: Long): ByteArray =
@@ -1179,7 +1185,8 @@ class TdLibTelegramClient(
     }
 
     override suspend fun deleteLocalCopy(remoteFileId: String) {
-        send(TdApi.DeleteFile(remoteFile(remoteFileId).id))
+        val fileId = remoteFile(remoteFileId).id
+        if (!isFileClaimed(fileId)) send<TdApi.Ok>(TdApi.DeleteFile(fileId))
     }
 
     override fun fileUpdates(fileId: Int): Flow<TelegramFileInfo> =
@@ -1336,7 +1343,8 @@ class TdLibTelegramClient(
     private fun TdApi.File.toInfo(): TelegramFileInfo = TelegramFileInfo(
         fileId = id,
         sizeBytes = size.takeIf { it > 0 } ?: expectedSize,
-        localPath = local?.path?.takeIf { it.isNotEmpty() },
+        localPath = if (local?.isDownloadingCompleted == true) readyPath()
+            else local?.path?.takeIf { it.isNotEmpty() },
         isDownloadingCompleted = local?.isDownloadingCompleted == true,
         isDownloadingActive = local?.isDownloadingActive == true,
         downloadOffset = local?.downloadOffset ?: 0,
@@ -1477,10 +1485,5 @@ class TdLibTelegramClient(
  * TDLib keeps reporting a completed copy after its cache file is removed, so the bytes must still
  * be on disk.
  */
-private fun TdApi.File.readyPath(): String? {
-    val local = this.local ?: return null
-    if (!local.isDownloadingCompleted) return null
-    val path = local.path
-    if (path.isNullOrEmpty()) return null
-    return path.takeIf { File(it).exists() }
-}
+private fun TdApi.File.readyPath(): String? =
+    completedPlaybackPath(local?.path, local?.isDownloadingCompleted == true, size)

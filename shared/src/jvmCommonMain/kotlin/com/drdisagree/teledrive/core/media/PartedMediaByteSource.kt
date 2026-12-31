@@ -4,6 +4,7 @@ import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramFileInfo
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.first
@@ -75,16 +76,42 @@ class PartedMediaByteSource(
     private suspend fun readPlain(active: OpenPart, within: Long, count: Int): ByteArray {
         readDownloaded(active.fileId, within, count.toLong())?.let { return it }
         awaitAvailable(active.fileId, within, count.toLong())
-        return telegramClient.readFilePart(active.fileId, within, count.toLong())
+        return telegramClient.readFilePart(active.fileId, within, count.toLong()).also {
+            if (it.isEmpty()) throw IOException("Telegram stream returned no bytes before EOF")
+        }
     }
 
     private suspend fun readDownloaded(
         fileId: Int,
         position: Long,
         count: Long
-    ): ByteArray? = runCatching {
+    ): ByteArray? = try {
         telegramClient.readFilePart(fileId, position, count).takeIf { it.isNotEmpty() }
-    }.getOrNull()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Authenticated frames must be complete, even when TDLib returns a short read. */
+    private suspend fun readExact(fileId: Int, position: Long, count: Long): ByteArray {
+        val result = ByteArray(count.toInt())
+        var offset = 0
+        while (offset < result.size) {
+            val remaining = (result.size - offset).toLong()
+            val start = position + offset
+            val data = readDownloaded(fileId, start, remaining) ?: run {
+                awaitAvailable(fileId, start, remaining)
+                telegramClient.readFilePart(fileId, start, remaining)
+            }
+            if (data.isEmpty() || data.size.toLong() > remaining) {
+                throw IOException("Incomplete encrypted media range")
+            }
+            data.copyInto(result, destinationOffset = offset)
+            offset += data.size
+        }
+        return result
+    }
 
     private suspend fun readEncrypted(active: OpenPart, within: Long, count: Int): ByteArray {
         val key = contentKey ?: throw IOException("Encryption key missing")
@@ -98,10 +125,7 @@ class PartedMediaByteSource(
                 streamCrypto.frameStoredSize(StreamCrypto.CHUNK_SIZE).toLong(),
                 active.storedSize - start
             )
-            val sealed = readDownloaded(active.fileId, start, span) ?: run {
-                awaitAvailable(active.fileId, start, span)
-                telegramClient.readFilePart(active.fileId, start, span)
-            }
+            val sealed = readExact(active.fileId, start, span)
             frame = streamCrypto.decryptFrame(key, salt, wanted, sealed)
             frameIndex = wanted
         }
@@ -120,21 +144,29 @@ class PartedMediaByteSource(
         val remoteFileId = part.remoteFileId
         val info = telegramClient.resolveFile(remoteFileId)
         if (!info.isDownloadingCompleted && info.downloadedPrefixSize == 0L) fresh += remoteFileId
-        if (!info.hasLocalCopy && !bounded) {
-            telegramClient.requestFileRange(info.fileId, 0, 0)
-        }
-        val salt = if (encrypted) {
-            val headerSize = streamCrypto.headerSize().toLong()
-            awaitAvailable(info.fileId, 0, headerSize)
-            streamCrypto.saltOf(telegramClient.readFilePart(info.fileId, 0, headerSize))
-        } else {
-            null
-        }
+        if (!bounded) telegramClient.claimFile(info.fileId)
+        try {
+            if (!info.hasLocalCopy && !bounded) {
+                telegramClient.requestFileRange(info.fileId, 0, 0)
+            }
+            val salt = if (encrypted) {
+                val headerSize = streamCrypto.headerSize().toLong()
+                streamCrypto.saltOf(readExact(info.fileId, 0, headerSize))
+            } else {
+                null
+            }
 
-        open?.let { previous -> cancel(previous.fileId) }
-        frameIndex = -1
-        frame = null
-        return OpenPart(part, index, info.fileId, info.sizeBytes, salt).also { open = it }
+            open?.let { previous -> releasePart(previous.fileId) }
+            frameIndex = -1
+            frame = null
+            // The manifest knows the plaintext length even when TDLib has not downloaded
+            // enough metadata to report the encrypted stored size.
+            val storedSize = if (encrypted) streamCrypto.storedSize(part.plainSize) else part.plainSize
+            return OpenPart(part, index, info.fileId, storedSize, salt).also { open = it }
+        } catch (failure: Exception) {
+            if (!bounded) telegramClient.releaseFile(info.fileId)
+            throw failure
+        }
     }
 
     private suspend fun preloadNext(part: MediaPart, within: Long) {
@@ -184,13 +216,14 @@ class PartedMediaByteSource(
         return readPosition >= start && readPosition + count <= end
     }
 
-    private suspend fun cancel(fileId: Int) {
-        if (bounded && (interfered() || telegramClient.isFileClaimed(fileId))) return
+    private suspend fun releasePart(fileId: Int) {
+        if (!bounded) telegramClient.releaseFile(fileId)
+        if (telegramClient.isFileClaimed(fileId) || (bounded && interfered())) return
         runCatching { telegramClient.cancelFileDownload(fileId) }
     }
 
     override fun close() {
-        open?.let { active -> runBlocking { cancel(active.fileId) } }
+        open?.let { active -> runBlocking { releasePart(active.fileId) } }
         open = null
         frame = null
         frameIndex = -1

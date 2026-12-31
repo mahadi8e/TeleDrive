@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.core.media
 
 import com.drdisagree.teledrive.core.common.SafeLog
+import java.io.IOException
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramFileInfo
 import kotlin.coroutines.cancellation.CancellationException
@@ -30,16 +31,22 @@ class TelegramMediaByteSource(
         if (toRead <= 0) return ByteArray(0)
         readDownloaded(fileId, position, toRead)?.let { return it }
         awaitAvailable(position, toRead)
-        return telegramClient.readFilePart(fileId, position, toRead)
+        return telegramClient.readFilePart(fileId, position, toRead).also {
+            if (it.isEmpty()) throw IOException("Telegram stream returned no bytes before EOF")
+        }
     }
 
     private suspend fun readDownloaded(
         fileId: Int,
         position: Long,
         count: Long
-    ): ByteArray? = runCatching {
+    ): ByteArray? = try {
         telegramClient.readFilePart(fileId, position, count).takeIf { it.isNotEmpty() }
-    }.getOrNull()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
 
     private suspend fun resolve() {
         if (totalSize >= 0) return
@@ -98,9 +105,14 @@ class TelegramMediaByteSource(
     }
 
     override fun close() {
-        if (fileId != 0) {
-            telegramClient.releaseFile(fileId)
-            runCatching { runBlocking { telegramClient.cancelFileDownload(fileId) } }
+        val previous = fileId
+        fileId = 0
+        totalSize = -1
+        if (previous != 0) {
+            telegramClient.releaseFile(previous)
+            if (!telegramClient.isFileClaimed(previous)) {
+                runCatching { runBlocking { telegramClient.cancelFileDownload(previous) } }
+            }
         }
     }
 

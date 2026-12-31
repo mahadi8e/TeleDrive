@@ -64,7 +64,7 @@ class PreviewContentResolver(
 
     fun resolve(file: DriveFile): Flow<PreviewContent> = flow {
         emit(PreviewContent.Loading)
-        val localPath = file.localPath?.takeIf { File(it).exists() }
+        val localPath = file.localPath?.takeIf { File(it).isFile }
         if (localPath != null) {
             emit(fromLocal(file, localPath))
             return@flow
@@ -106,7 +106,9 @@ class PreviewContentResolver(
                 emit(
                     PreviewContent.StreamedMedia(
                         remoteFileId = remoteFileId,
-                        isAudio = file.category == FileCategory.AUDIO
+                        isAudio = file.category == FileCategory.AUDIO,
+                        parts = if (file.sizeBytes > 0) listOf(MediaPart(remoteFileId, 0, file.sizeBytes))
+                            else emptyList()
                     )
                 )
                 return@flow

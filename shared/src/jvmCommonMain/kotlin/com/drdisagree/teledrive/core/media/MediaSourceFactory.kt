@@ -29,7 +29,12 @@ class MediaSourceFactory(
                 chatId = file.chatId
             )
 
-            else -> sourceFor(remoteFileId, emptyList(), encrypted = false, chatId = file.chatId)
+            else -> sourceFor(
+                remoteFileId,
+                if (file.sizeBytes > 0) listOf(MediaPart(remoteFileId, 0, file.sizeBytes)) else emptyList(),
+                encrypted = false,
+                chatId = file.chatId
+            )
         }
     }
 

@@ -70,9 +70,9 @@ class PartedTelegramDataSource(
     override fun getUri(): Uri? = uri
 
     override fun close() {
+        runCatching { source.close() }
         if (opened) {
             opened = false
-            runCatching { source.close() }
             transferEnded()
         }
         uri = null

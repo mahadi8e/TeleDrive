@@ -20,3 +20,4 @@ When an update is available, its notes take precedence over the installed notes.
 ## Next release draft
 
 - What's new stays available in About, including offline.
+- Improve audio playback recovery when cached files have been removed.
