@@ -16,6 +16,8 @@ interface PlatformCapabilities {
 
     val supportsAudioBufferTime: Boolean get() = false
 
+    val supportsLegacyVideoDurationScan: Boolean get() = false
+
     val supportsVideoDoubleTapSeek: Boolean get() = false
 
     val supportsStartWithComputer: Boolean

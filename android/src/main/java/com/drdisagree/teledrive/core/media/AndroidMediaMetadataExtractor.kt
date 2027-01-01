@@ -6,7 +6,21 @@ import androidx.exifinterface.media.ExifInterface
 import com.drdisagree.teledrive.core.files.MimeTypes
 import java.io.File
 
-class AndroidMediaMetadataExtractor : MediaMetadataExtractor {
+class AndroidMediaMetadataExtractor(
+    private val streamedFrameSource: StreamedFrameSource
+) : MediaMetadataExtractor {
+
+    override suspend fun remoteVideoDuration(entity: com.drdisagree.teledrive.data.local.entity.FileEntity): Long? =
+        streamedFrameSource.grabDuration(entity) { source ->
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(ByteSourceMediaDataSource(source))
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    ?.toLongOrNull()?.takeIf { it > 0 }
+            } finally {
+                retriever.release()
+            }
+        }
 
     override fun extract(file: File, mimeType: String): MediaInfo = when {
         MimeTypes.isImage(mimeType) -> imageInfo(file)

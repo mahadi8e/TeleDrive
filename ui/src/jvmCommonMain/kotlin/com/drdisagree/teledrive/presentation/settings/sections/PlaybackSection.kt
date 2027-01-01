@@ -14,6 +14,13 @@ import com.drdisagree.teledrive.resources.settings_video_seek_seconds
 import com.drdisagree.teledrive.resources.settings_audio_buffer_time
 import com.drdisagree.teledrive.resources.settings_audio_buffer_two_minutes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.drdisagree.teledrive.presentation.settings.SettingsClickRow
+import com.drdisagree.teledrive.resources.settings_video_duration_scan
+import com.drdisagree.teledrive.resources.settings_video_duration_scan_hint
+import com.drdisagree.teledrive.resources.settings_video_duration_scan_progress
+import com.drdisagree.teledrive.resources.settings_video_duration_scan_stop
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.settings.SettingsGroup
 import com.drdisagree.teledrive.presentation.settings.SettingsSwitchRow
@@ -31,6 +38,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PlaybackSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     val prefs = state.preferences
     val capabilities = LocalPlatformCapabilities.current
+    val scanRunning by viewModel.durationScanRunning.collectAsState()
+    val scanProgress by viewModel.durationScanProgress.collectAsState()
     SettingsGroup {
         add {
             SettingsSwitchRow(
@@ -41,6 +50,19 @@ internal fun PlaybackSection(state: SettingsUiState, viewModel: SettingsViewMode
                 onChange = { value ->
                     viewModel.update { it.copy(streamBeforeDownload = value) }
                 }
+            )
+        }
+        add(visible = capabilities.supportsLegacyVideoDurationScan) {
+            SettingsClickRow(
+                icon = Icons.Filled.Timelapse,
+                title = stringResource(
+                    if (scanRunning) Res.string.settings_video_duration_scan_stop
+                    else Res.string.settings_video_duration_scan
+                ),
+                subtitle = scanProgress?.let { (scanned, total, repaired) ->
+                    stringResource(Res.string.settings_video_duration_scan_progress, scanned, total, repaired)
+                } ?: stringResource(Res.string.settings_video_duration_scan_hint),
+                onClick = viewModel::toggleVideoDurationScan
             )
         }
         add(visible = capabilities.supportsBackgroundPlayback) {

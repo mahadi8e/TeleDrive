@@ -192,6 +192,38 @@ class GalleryQueryTest {
         assertEquals(4, files.observeGalleryDays(FileQueryBuilder.buildGalleryDays(mixed)).first().sumOf { it.count })
     }
 
+    @Test
+    fun `legacy duration recovery scopes rows and never replaces known metadata`() = runBlocking {
+        val original = photo("a", 1).copy(
+            category = FileCategory.VIDEO, mimeType = "video/mp4", messageId = 11,
+            remoteFileId = "remote", remoteBase = "known", backupState = BackupState.BACKED_UP
+        )
+        files.upsert(original)
+        files.upsert(original.copy(id = "b", durationMs = 5000))
+        files.upsert(original.copy(id = "c", chatId = TEST_CHAT + 1))
+        files.upsert(original.copy(id = "d", trashedAt = 2))
+        files.upsert(original.copy(id = "e", remoteBase = null, durationMs = 0))
+        files.upsert(photo("f", 1))
+
+        assertEquals(2, files.countVideosMissingDuration(TEST_CHAT))
+        assertEquals(listOf("a"), files.videosMissingDuration(TEST_CHAT, null, 1).map { it.id })
+        assertEquals(listOf("e"), files.videosMissingDuration(TEST_CHAT, "a", 32).map { it.id })
+        suspend fun save(row: FileEntity, duration: Long) = files.recordVideoDuration(
+            row.id, row.chatId, row.messageId, row.localPath, row.sizeBytes,
+            row.modifiedAt, row.contentHash, duration
+        )
+        assertEquals(0, save(original.copy(messageId = 12), 1000))
+        assertEquals(0, save(original, 0))
+        assertEquals(1, save(original, 62000))
+        assertEquals(0, save(original, 1000))
+        assertEquals(62000L, files.byId("a")?.durationMs)
+        assertEquals(true, files.byId("a")?.pendingPublish)
+        assertEquals(1, save(requireNotNull(files.byId("e")), 3500))
+        assertEquals(false, files.byId("e")?.pendingPublish)
+        assertEquals(0, files.countVideosMissingDuration(TEST_CHAT))
+        assertEquals(null, files.byId("a")?.localPath)
+    }
+
     private fun spec(direction: SortDirection) = FileQuerySpec(
         categories = listOf(FileCategory.IMAGE),
         sortField = FileSortField.DATE_TAKEN,

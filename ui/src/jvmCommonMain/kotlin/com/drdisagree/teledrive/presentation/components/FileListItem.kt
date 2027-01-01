@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.domain.model.DriveFile
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_content_description_available_offline
@@ -103,13 +104,20 @@ fun FileListItem(
                     modifier = Modifier.weight(1f, fill = false)
                 )
             }
+            val duration = file.durationMs?.takeIf { file.category == FileCategory.VIDEO && it > 0 }
             if (!compact) {
                 Text(
                     text = stringResource(
                         Res.string.common_file_size_and_date,
                         Formatters.bytes(file.sizeBytes),
                         Formatters.date(date)
-                    ),
+                    ) + (duration?.let { " · ${Formatters.duration(it)}" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (duration != null) {
+                Text(
+                    text = Formatters.duration(duration),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

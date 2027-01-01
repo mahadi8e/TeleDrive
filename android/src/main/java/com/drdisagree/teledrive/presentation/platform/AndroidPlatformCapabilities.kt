@@ -18,6 +18,8 @@ class AndroidPlatformCapabilities(context: Context) : PlatformCapabilities {
 
     override val supportsAudioBufferTime: Boolean = true
 
+    override val supportsLegacyVideoDurationScan: Boolean = true
+
     override val supportsVideoDoubleTapSeek: Boolean get() = !usesRemoteControl
 
     override val supportsStartWithComputer: Boolean = false

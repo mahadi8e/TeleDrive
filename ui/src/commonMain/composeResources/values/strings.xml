@@ -875,6 +875,11 @@
     <string name="settings_resume_playback">Resume playback</string>
     <string name="settings_resume_playback_summary">Continue videos and audio where you left off</string>
     <string name="settings_play_videos_load_instead">Play videos while they load instead of downloading first</string>
+    <string name="settings_video_duration_scan">Recover old video lengths</string>
+    <string name="settings_video_duration_scan_stop">Stop video length scan</string>
+    <string name="settings_video_duration_scan_hint">Scan missing lengths once; remote videos are inspected on Wi-Fi without saving a full copy.</string>
+    <string name="settings_video_duration_scan_progress">%1$d / %2$d checked · %3$d recovered</string>
+    <string name="settings_video_duration_scan_failed">Video length scan could not finish. Try again.</string>
     <string name="settings_stream_downloading">Stream before downloading</string>
 
     <!-- Settings: notifications -->

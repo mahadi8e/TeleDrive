@@ -107,4 +107,4 @@ fun FileThumbnail(
 private val SCRIM = Color.Black.copy(alpha = 0.45f)
 private const val BADGE_RATIO = 0.34f
 internal const val ICON_CHIP_ALPHA = 0.16f
-private val DURATION_MIN_SIDE = 72.dp
+private val DURATION_MIN_SIDE = 56.dp

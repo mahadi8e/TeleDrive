@@ -131,6 +131,9 @@ interface FileRepository {
     /** So a copy deleted outside the app stops looking downloaded. */
     suspend fun reconcileLocalCopies(ids: List<String>)
 
+    /** One-off, explicitly requested legacy scan; reports scanned, total and repaired. */
+    suspend fun repairVideoDurations(onProgress: (Int, Int, Int) -> Unit) = Unit
+
     /**
      * Editing replaces the stored copy and its message, so the upload path keeps owning encryption
      * and manifests.

@@ -625,7 +625,7 @@ class SyncRepositoryImpl(
                 ?: manifestCodec.isEncryptedManifest(document.caption),
             width = manifest?.width ?: existing?.width,
             height = manifest?.height ?: existing?.height,
-            durationMs = manifest?.durationMs ?: existing?.durationMs,
+            durationMs = manifest?.durationMs?.takeIf { it > 0 } ?: existing?.durationMs?.takeIf { it > 0 },
             trashedAt = trashedAt,
             preTrashFolderId = if (trashedAt != null) {
                 folderId ?: existing?.preTrashFolderId

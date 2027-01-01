@@ -31,7 +31,19 @@ class StreamedFrameSource(
     private val failures = ConcurrentHashMap.newKeySet<String>()
 
     suspend fun <T : Any> grab(entity: FileEntity, frameOf: suspend (MediaByteSource) -> T?): T? {
-        if (entity.id in failures || !allowed(entity)) return null
+        return grab(entity, rememberFailure = true, frameOf = frameOf)
+    }
+
+    // The explicit legacy scan may retry after a failed thumbnail probe, and vice versa.
+    suspend fun grabDuration(entity: FileEntity, durationOf: suspend (MediaByteSource) -> Long?): Long? =
+        grab(entity, rememberFailure = false, frameOf = durationOf)
+
+    private suspend fun <T : Any> grab(
+        entity: FileEntity,
+        rememberFailure: Boolean,
+        frameOf: suspend (MediaByteSource) -> T?
+    ): T? {
+        if ((rememberFailure && entity.id in failures) || !allowed(entity) || entity.sizeBytes <= 0) return null
         val parts = partsOf(entity) ?: return null
         val key = if (entity.isEncrypted) {
             driveKeys.get(entity.chatId) ?: return null
@@ -40,7 +52,8 @@ class StreamedFrameSource(
         }
 
         return semaphore.withPermit {
-            withContext(NonCancellable) { grabFrom(entity, parts, key, frameOf) }
+            if (!allowed(entity)) return@withPermit null
+            withContext(NonCancellable) { grabFrom(entity, parts, key, rememberFailure, frameOf) }
         }
     }
 
@@ -48,6 +61,7 @@ class StreamedFrameSource(
         entity: FileEntity,
         parts: List<MediaPart>,
         key: ByteArray?,
+        rememberFailure: Boolean,
         frameOf: suspend (MediaByteSource) -> T?
     ): T? {
         val first = runCatching { telegramClient.resolveFile(parts.first().remoteFileId) }.getOrNull()
@@ -87,7 +101,7 @@ class StreamedFrameSource(
                     "${source.requestedBytes / 1024} KiB requested of ${entity.sizeBytes / 1024} KiB " +
                     "in ${System.currentTimeMillis() - startedAt} ms"
         )
-        if (frame == null && !interfered()) failures += entity.id
+        if (rememberFailure && frame == null && !interfered()) failures += entity.id
         return frame
     }
 

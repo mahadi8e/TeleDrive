@@ -400,6 +400,28 @@ interface FileDao {
         WHERE id = :id AND localPath = :path AND sizeBytes = :size AND captureTimeKnown IS NULL""")
     suspend fun recordLegacyCaptureTime(id: String, path: String, size: Long, known: Boolean, takenAt: Long?)
 
+    // Legacy video metadata scan: keyset pagination avoids keeping the entire drive in memory.
+    @Query("""SELECT * FROM files WHERE chatId IS :chatId AND trashedAt IS NULL
+        AND category = 'VIDEO' AND (durationMs IS NULL OR durationMs <= 0)
+        AND (:afterId IS NULL OR id > :afterId) ORDER BY id LIMIT :limit""")
+    suspend fun videosMissingDuration(chatId: Long?, afterId: String?, limit: Int): List<FileEntity>
+
+    @Query("""SELECT COUNT(*) FROM files WHERE chatId IS :chatId AND trashedAt IS NULL
+        AND category = 'VIDEO' AND (durationMs IS NULL OR durationMs <= 0)""")
+    suspend fun countVideosMissingDuration(chatId: Long?): Int
+
+    // Never replace a known duration or save metadata against a changed/deleted video.
+    @Query("""UPDATE files SET durationMs = :durationMs,
+        pendingPublish = CASE WHEN messageId IS NOT NULL AND remoteBase IS NOT NULL THEN 1 ELSE pendingPublish END
+        WHERE id = :id AND chatId IS :chatId AND messageId IS :messageId
+        AND localPath IS :localPath AND sizeBytes = :size AND modifiedAt = :modifiedAt
+        AND contentHash IS :contentHash AND trashedAt IS NULL AND category = 'VIDEO'
+        AND (durationMs IS NULL OR durationMs <= 0) AND :durationMs > 0""")
+    suspend fun recordVideoDuration(
+        id: String, chatId: Long?, messageId: Long?, localPath: String?, size: Long,
+        modifiedAt: Long, contentHash: String?, durationMs: Long
+    ): Int
+
     @Query("UPDATE files SET localPath = :localPath WHERE id = :id")
     suspend fun setLocalPath(id: String, localPath: String?)
 
