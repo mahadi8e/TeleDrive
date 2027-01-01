@@ -13,7 +13,8 @@ import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.testing.unused
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -21,6 +22,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,9 +31,16 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrashLayoutTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() { Dispatchers.setMain(dispatcher) }
+
+    @After
+    fun tearDown() { Dispatchers.resetMain() }
+
     @Test
-    fun `trash follows gallery settings not files settings while keeping selection`() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+    fun `trash follows gallery settings not files settings while keeping selection`() = runTest(dispatcher) {
         val settings = object : SettingsRepository by unused() {
             override val preferences = MutableStateFlow(UserPreferences(
                 viewMode = ViewMode.LIST, gridSize = 2,
@@ -56,8 +66,8 @@ class TrashLayoutTest {
             assertEquals(setOf(item.id), list.selection)
             assertEquals(grid.rows, list.rows)
         } finally {
-            model.viewModelScope.cancel()
-            Dispatchers.resetMain()
+            // Let stateIn's children finish cancellation while Main still uses the test scheduler.
+            model.viewModelScope.coroutineContext[Job]!!.cancelAndJoin()
         }
     }
 
