@@ -56,7 +56,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -690,52 +689,6 @@ class FileRepositoryImpl(
             }
         }
     }
-
-    // Temporary migration entry point. Existing duration fields and caption publishing stay permanent.
-    override suspend fun repairVideoDurations(onProgress: (Int, Int, Int) -> Unit) =
-        withContext(Dispatchers.IO) {
-            val chatId = activeChannel.id()
-            val total = fileDao.countVideosMissingDuration(chatId)
-            var scanned = 0
-            var repaired = 0
-            var afterId: String? = null
-            onProgress(scanned, total, repaired)
-            while (activeChannel.id() == chatId) {
-                val batch = fileDao.videosMissingDuration(chatId, afterId, 32)
-                if (batch.isEmpty()) break
-                for (entity in batch) {
-                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    if (activeChannel.id() != chatId) return@withContext
-                    afterId = entity.id
-                    val source = entity.localPath?.let(::File)?.takeIf {
-                        it.isFile && it.length() == entity.sizeBytes
-                    }
-                    val duration = try {
-                        source?.let { mediaMetadataExtractor.extract(it, entity.mimeType).durationMs }
-                            ?.takeIf { it > 0 }
-                            ?: if (entity.messageId != null) mediaMetadataExtractor.remoteVideoDuration(entity) else null
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        null
-                    }
-                    if (activeChannel.id() != chatId) return@withContext
-                    if (duration != null && duration > 0 &&
-                        fileDao.recordVideoDuration(
-                            entity.id, chatId, entity.messageId, entity.localPath, entity.sizeBytes,
-                            entity.modifiedAt, entity.contentHash, duration
-                        ) > 0
-                    ) {
-                        repaired++
-                        // The existing encrypted-caption outbox persists the recovered metadata;
-                        // don't rewrite a foreign Telegram message's caption.
-                        if (entity.messageId != null && entity.remoteBase != null) publishScheduler.kick()
-                    }
-                    scanned++
-                    onProgress(scanned, total, repaired)
-                }
-            }
-        }
 
     override suspend fun saveNote(
         fileId: String?,

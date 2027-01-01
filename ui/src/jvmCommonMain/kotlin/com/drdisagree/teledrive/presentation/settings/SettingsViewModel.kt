@@ -49,7 +49,6 @@ import com.drdisagree.teledrive.resources.settings_debug_log_empty
 import com.drdisagree.teledrive.resources.settings_free_up_none
 import com.drdisagree.teledrive.resources.settings_free_up_space_started
 import com.drdisagree.teledrive.resources.settings_nothing_to_remove
-import com.drdisagree.teledrive.resources.settings_video_duration_scan_failed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -136,35 +135,6 @@ class SettingsViewModel(
         when (val result = telegramAuthRepository.getCurrentUser()) {
             is AppResult.Success -> user.value = result.value
             is AppResult.Failure -> Unit
-        }
-    }
-
-    // Temporary, cancellable migration; never runs on app startup or in a worker.
-    private var durationScanJob: Job? = null
-    private val _durationScanProgress = MutableStateFlow<Triple<Int, Int, Int>?>(null)
-    val durationScanProgress = _durationScanProgress.asStateFlow()
-    private val _durationScanRunning = MutableStateFlow(false)
-    val durationScanRunning = _durationScanRunning.asStateFlow()
-
-    fun toggleVideoDurationScan() {
-        if (_durationScanRunning.value) {
-            durationScanJob?.cancel()
-            return
-        }
-        _durationScanProgress.value = null
-        _durationScanRunning.value = true
-        durationScanJob = viewModelScope.launch {
-            try {
-                fileRepository.repairVideoDurations { scanned, total, repaired ->
-                    _durationScanProgress.value = Triple(scanned, total, repaired)
-                }
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                _messages.tryEmit(UiText.Resource(Res.string.settings_video_duration_scan_failed))
-            } finally {
-                _durationScanRunning.value = false
-            }
         }
     }
 
