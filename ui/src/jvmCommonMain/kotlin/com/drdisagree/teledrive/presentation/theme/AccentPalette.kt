@@ -49,6 +49,9 @@ private fun mix(a: Color, b: Color, amount: Float) = Color(
 internal fun readableAccent(color: Color, background: Color): Color =
     readableAccent(color, listOf(background))
 
+internal fun readableAccent(color: Color, first: Color, second: Color): Color =
+    readableAccent(color, listOf(first, second))
+
 internal fun readableAccent(color: Color, backgrounds: List<Color>): Color {
     if (backgrounds.isEmpty()) return color
     fun score(candidate: Color) = backgrounds.minOf { contrastRatio(candidate, it) }
