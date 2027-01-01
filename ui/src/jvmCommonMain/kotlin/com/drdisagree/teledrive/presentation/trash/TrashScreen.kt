@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.presentation.trash
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -52,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.domain.model.TrashItem
+import com.drdisagree.teledrive.domain.model.FileCategory
+import com.drdisagree.teledrive.domain.model.ViewMode
 import com.drdisagree.teledrive.presentation.components.glass.GlassSnackbarHost
 import com.drdisagree.teledrive.presentation.common.AppBackHandler
 import com.drdisagree.teledrive.presentation.common.CollectSnackbarMessages
@@ -63,6 +71,7 @@ import com.drdisagree.teledrive.presentation.components.CollectionShortcuts
 import com.drdisagree.teledrive.presentation.components.ConfirmDialog
 import com.drdisagree.teledrive.presentation.components.EmptyState
 import com.drdisagree.teledrive.presentation.components.FileThumbnail
+import com.drdisagree.teledrive.presentation.components.FileGridItem
 import com.drdisagree.teledrive.presentation.components.IconTooltip
 import com.drdisagree.teledrive.presentation.components.VerticalScrollbar
 import com.drdisagree.teledrive.presentation.components.glass.GlassScaffold
@@ -119,7 +128,9 @@ fun TrashScreen(
     AppBackHandler(enabled = state.selectionMode) { viewModel.clearSelection() }
 
     val listState = rememberLazyListState()
-    val lifted by rememberToolbarLift(listState)
+    val gridState = rememberLazyGridState()
+    val gridEnabled = state.viewMode == ViewMode.GRID
+    val lifted by rememberToolbarLift(if (gridEnabled) gridState else listState)
     val allSelected = state.rows.any { it.selectable } &&
             state.selection.size == state.rows.count { it.selectable }
     val dragSelect = rememberDragSelect(
@@ -134,7 +145,18 @@ fun TrashScreen(
         },
         onEnd = viewModel::endRangeSelection
     )
+    val gridDragSelect = rememberDragSelect(
+        gridState = gridState,
+        onStart = viewModel::startRangeSelection,
+        onRange = { range ->
+            viewModel.extendRangeSelection(range.mapNotNull { index ->
+                state.rows.getOrNull(index)?.takeIf { it.selectable }?.item?.id
+            })
+        },
+        onEnd = viewModel::endRangeSelection
+    )
     val keyboard = rememberKeyboardCollection(listState)
+    val gridKeyboard = rememberKeyboardCollection(gridState, state.gridSize)
     val selectableIdAt: (Int) -> String? = { index ->
         state.rows.getOrNull(index)?.takeIf { it.selectable }?.item?.id
     }
@@ -281,136 +303,79 @@ fun TrashScreen(
             return@GlassScaffold
         }
         Box {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .keyboardCollection(keyboard, state.rows.size, shortcuts)
-                    .then(dragSelect),
-                contentPadding = padding.add(horizontal = 12.dp, top = 12.dp, bottom = 12.dp)
-            ) {
-                itemsIndexed(
-                    state.rows,
-                    key = { _, row -> row.key }
-                ) { index, row ->
-                    val item = row.item
-                    val selected = row.selectable && item.id in state.selection
-                    val expandLabel = stringResource(Res.string.common_expand)
-                    val collapseLabel = stringResource(Res.string.common_collapse)
-                    Row(
-                        modifier = Modifier
-                            .keyboardCollectionItem(keyboard, index)
-                            .animateItem()
-                            .fillMaxWidth()
-                            .padding(start = (row.depth * 20).dp)
-                            .clip(MaterialTheme.shapes.large)
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.secondaryContainer
-                                else Color.Transparent
-                            )
-                            .semantics {
-                                if (selected) this.selected = true
-                                if (row.expandable) {
-                                    if (row.expanded) {
-                                        collapse(collapseLabel) {
-                                            viewModel.toggleExpanded(item.id)
-                                            true
-                                        }
-                                    } else {
-                                        expand(expandLabel) {
-                                            viewModel.toggleExpanded(item.id)
-                                            true
-                                        }
-                                    }
-                                }
-                            }
-                            .combinedClickable(
-                                onClick = {
-                                    when {
-                                        state.selectionMode && row.selectable ->
-                                            viewModel.toggleSelection(item.id)
-
-                                        row.expandable -> viewModel.toggleExpanded(item.id)
-                                    }
-                                },
-                                onLongClickLabel = if (row.selectable) {
-                                    stringResource(Res.string.common_select)
-                                } else {
-                                    null
-                                },
-                                onLongClick = {
-                                    if (row.selectable) viewModel.toggleSelection(item.id)
-                                }
-                            )
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        when (item) {
-                            is TrashItem.File -> FileThumbnail(
+            if (gridEnabled) {
+                LazyVerticalGrid(
+                    state = gridState,
+                    columns = GridCells.Fixed(state.gridSize),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .keyboardCollection(gridKeyboard, state.rows.size, shortcuts)
+                        .then(gridDragSelect),
+                    contentPadding = padding.add(horizontal = 12.dp, top = 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    itemsIndexed(
+                        state.rows,
+                        key = { _, row -> row.key },
+                        span = { _, row -> GridItemSpan(if (row.useGridTile) 1 else maxLineSpan) }
+                    ) { index, row ->
+                        val item = row.item
+                        if (row.useGridTile && item is TrashItem.File) {
+                            val selected = item.id in state.selection
+                            FileGridItem(
                                 file = item.file,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(MaterialTheme.shapes.medium)
-                            )
-
-                            is TrashItem.Folder -> Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Folder,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (row.depth == 0) {
-                                    stringResource(
-                                        Res.string.trash_trashed_at,
-                                        Formatters.dateTime(item.trashedAt)
-                                    )
-                                } else {
-                                    stringResource(Res.string.trash_restores_with_folder)
+                                selected = selected,
+                                compact = item.file.category == FileCategory.IMAGE ||
+                                        item.file.category == FileCategory.VIDEO,
+                                showFavorite = false,
+                                onClick = {
+                                    if (state.selectionMode) viewModel.toggleSelection(item.id)
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                onLongClick = { viewModel.toggleSelection(item.id) },
+                                modifier = Modifier
+                                    .keyboardCollectionItem(gridKeyboard, index)
+                                    .animateItem()
                             )
-                        }
-                        if (row.expandable) {
-                            val toggleLabel = if (row.expanded) collapseLabel else expandLabel
-                            IconTooltip(label = toggleLabel) {
-                                IconButton(
-                                    onClick = { viewModel.toggleExpanded(item.id) },
-                                    modifier = Modifier.focusProperties { canFocus = false }
-                                ) {
-                                    Icon(
-                                        imageVector = if (row.expanded) {
-                                            Icons.Filled.ExpandLess
-                                        } else {
-                                            Icons.Filled.ExpandMore
-                                        },
-                                        contentDescription = toggleLabel
-                                    )
-                                }
-                            }
+                        } else {
+                            // Keep deleted folder trees indented, with their existing restore semantics.
+                            TrashListRow(
+                                row = row,
+                                selectedIds = state.selection,
+                                selectionMode = state.selectionMode,
+                                onToggleSelection = viewModel::toggleSelection,
+                                onToggleExpanded = viewModel::toggleExpanded,
+                                modifier = Modifier.keyboardCollectionItem(gridKeyboard, index).animateItem()
+                            )
                         }
                     }
                 }
+                VerticalScrollbar(gridState, PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()))
+            } else {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .keyboardCollection(keyboard, state.rows.size, shortcuts)
+                        .then(dragSelect),
+                    contentPadding = padding.add(horizontal = 12.dp, top = 12.dp, bottom = 12.dp)
+                ) {
+                    itemsIndexed(
+                        state.rows,
+                        key = { _, row -> row.key }
+                    ) { index, row ->
+                        TrashListRow(
+                            row = row,
+                            selectedIds = state.selection,
+                            selectionMode = state.selectionMode,
+                            onToggleSelection = viewModel::toggleSelection,
+                            onToggleExpanded = viewModel::toggleExpanded,
+                            modifier = Modifier.keyboardCollectionItem(keyboard, index).animateItem()
+                        )
+                    }
+                }
+                VerticalScrollbar(listState, PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()))
             }
-            VerticalScrollbar(listState, PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()))
         }
     }
 
@@ -442,5 +407,131 @@ fun TrashScreen(
             },
             onDismiss = { confirmDeleteSelected = false }
         )
+    }
+}
+
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TrashListRow(
+    row: TrashRow,
+    selectedIds: Set<String>,
+    selectionMode: Boolean,
+    onToggleSelection: (String) -> Unit,
+    onToggleExpanded: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val item = row.item
+    val selected = row.selectable && selectedIds.contains(item.id)
+    val expandLabel = stringResource(Res.string.common_expand)
+    val collapseLabel = stringResource(Res.string.common_collapse)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = (row.depth * 20).dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(
+                if (selected) MaterialTheme.colorScheme.secondaryContainer
+                else Color.Transparent
+            )
+            .semantics {
+                if (selected) this.selected = true
+                if (row.expandable) {
+                    if (row.expanded) {
+                        collapse(collapseLabel) {
+                            onToggleExpanded(item.id)
+                            true
+                        }
+                    } else {
+                        expand(expandLabel) {
+                            onToggleExpanded(item.id)
+                            true
+                        }
+                    }
+                }
+            }
+            .combinedClickable(
+                onClick = {
+                    when {
+                        selectionMode && row.selectable ->
+                            onToggleSelection(item.id)
+
+                        row.expandable -> onToggleExpanded(item.id)
+                    }
+                },
+                onLongClickLabel = if (row.selectable) {
+                    stringResource(Res.string.common_select)
+                } else {
+                    null
+                },
+                onLongClick = {
+                    if (row.selectable) onToggleSelection(item.id)
+                }
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when (item) {
+            is TrashItem.File -> FileThumbnail(
+                file = item.file,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(MaterialTheme.shapes.medium)
+            )
+
+            is TrashItem.Folder -> Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Folder,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (row.depth == 0) {
+                    stringResource(
+                        Res.string.trash_trashed_at,
+                        Formatters.dateTime(item.trashedAt)
+                    )
+                } else {
+                    stringResource(Res.string.trash_restores_with_folder)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (row.expandable) {
+            val toggleLabel = if (row.expanded) collapseLabel else expandLabel
+            IconTooltip(label = toggleLabel) {
+                IconButton(
+                    onClick = { onToggleExpanded(item.id) },
+                    modifier = Modifier.focusProperties { canFocus = false }
+                ) {
+                    Icon(
+                        imageVector = if (row.expanded) {
+                            Icons.Filled.ExpandLess
+                        } else {
+                            Icons.Filled.ExpandMore
+                        },
+                        contentDescription = toggleLabel
+                    )
+                }
+            }
+        }
     }
 }

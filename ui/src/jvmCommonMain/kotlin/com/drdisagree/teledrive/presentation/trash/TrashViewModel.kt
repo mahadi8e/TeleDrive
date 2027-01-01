@@ -15,6 +15,8 @@ import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.domain.model.TrashItem
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.domain.repository.TrashRepository
+import com.drdisagree.teledrive.presentation.components.MIN_GRID_COLUMNS
+import com.drdisagree.teledrive.presentation.components.MAX_GRID_COLUMNS
 import com.drdisagree.teledrive.presentation.common.UiText
 import com.drdisagree.teledrive.presentation.common.toUiText
 import kotlinx.coroutines.NonCancellable
@@ -66,7 +68,9 @@ class TrashViewModel(
             selection = selected,
             working = busy,
             autoClearDays = prefs.trashAutoClearDays,
-            loading = false
+            loading = false,
+            viewMode = prefs.galleryViewMode,
+            gridSize = prefs.galleryGridSize.coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrashUiState())
 

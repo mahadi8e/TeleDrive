@@ -13,5 +13,7 @@ data class TrashRow(
     val expanded: Boolean
 ) {
     val selectable: Boolean get() = depth == 0
+    /** Folder trees retain their indentation and non-selectable descendants in either layout. */
+    val useGridTile: Boolean get() = selectable && item is TrashItem.File
     val key: String get() = "${item.id}-$depth"
 }
