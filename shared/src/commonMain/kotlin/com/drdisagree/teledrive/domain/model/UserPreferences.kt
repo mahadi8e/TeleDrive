@@ -83,7 +83,9 @@ data class UserPreferences(
     val activeProxyId: String = "",
     val videoDoubleTapSeekSeconds: Int = VideoDoubleTapSeek.DEFAULT_SECONDS,
     val updateNotificationsEnabled: Boolean = true,
-    val audioBufferSeconds: Int = AudioBufferTime.DEFAULT_SECONDS
+    val audioBufferSeconds: Int = AudioBufferTime.DEFAULT_SECONDS,
+    val accentPreset: AccentPreset = AccentPreset.MATCH_THEME,
+    val customAccentArgb: Int = AccentPreset.DEFAULT_CUSTOM_ARGB
 )
 
 /** Legacy rows without a recorded origin need both automatic permissions. */

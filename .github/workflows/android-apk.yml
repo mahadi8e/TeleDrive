@@ -30,7 +30,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :shared:desktopTest --tests '*GalleryQueryTest' --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
+            :shared:desktopTest --tests '*GalleryQueryTest' --tests '*AccentPreferencesTest' --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
             --tests '*AutomaticBackupSafetyTest' --tests '*BackupHoldDrainTest' --tests '*BackupScanTest' \
             --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest' --tests '*WhatsNewNotesTest' \
             --tests '*AudioPlaybackOrderTest' --tests '*AudioBufferTimeTest' --tests '*AudioBufferTimePreferencesTest' --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest' --tests '*RemoteDownloadRecoveryTest' --tests '*UploadVerifierTest' --tests '*DownloadMetadataTest' --tests '*UpdateNotificationPolicyTest' --tests '*UpdateNotificationPreferencesTest'
@@ -43,7 +43,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest' --tests '*GalleryAudioTabTest' --tests '*TrashLayoutTest' --tests '*SelectionDownloadTest' --tests '*LocalMediaReadabilityTest' --tests '*AudioQueueTest'
+            :ui:desktopTest --tests '*ExtendedFormatPreviewTest' --tests '*ArchiveListingTest' --tests '*GalleryAudioTabTest' --tests '*TrashLayoutTest' --tests '*AccentPaletteTest' --tests '*DisplayThemePaletteTest' --tests '*SelectionDownloadTest' --tests '*LocalMediaReadabilityTest' --tests '*AudioQueueTest'
       - name: Build FFmpeg audio decoder
         uses: ./.github/actions/build-ffmpeg-decoder
       - name: Build unsigned universal APK

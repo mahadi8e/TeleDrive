@@ -4,6 +4,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.drdisagree.teledrive.domain.model.AccentPreset
 import com.drdisagree.teledrive.domain.model.ThemeColor
 import com.drdisagree.teledrive.domain.model.ThemeStyle
 import com.materialkolor.rememberDynamicColorScheme
@@ -15,6 +18,8 @@ fun TeleDriveTheme(
     themeColor: ThemeColor? = null,
     themeStyle: ThemeStyle = ThemeStyle.VIBRANT,
     pureBlack: Boolean = false,
+    accentPreset: AccentPreset = AccentPreset.MATCH_THEME,
+    customAccentArgb: Int = AccentPreset.DEFAULT_CUSTOM_ARGB,
     content: @Composable () -> Unit
 ) {
     val useSystem = themeColor == null || themeColor == ThemeColor.AUTO
@@ -25,7 +30,13 @@ fun TeleDriveTheme(
             style = themeStyle.forThemeColor(themeColor).paletteStyle
         )
     val themedScheme = baseScheme.withReferenceBlack(themeColor, darkTheme)
-    val colorScheme = if (darkTheme && pureBlack) themedScheme.toPureBlack() else themedScheme
+    val displayScheme = if (darkTheme && pureBlack) themedScheme.toPureBlack() else themedScheme
+    val colorScheme = remember(displayScheme, accentPreset, customAccentArgb) {
+        displayScheme.withForegroundAccent(accentPreset, customAccentArgb)
+    }
+    val gradient = remember(accentPreset, customAccentArgb) {
+        accentPreset.colors(customAccentArgb).takeIf { it.size > 1 }.orEmpty()
+    }
 
     PlatformThemeSideEffects(darkTheme)
 
@@ -34,6 +45,11 @@ fun TeleDriveTheme(
         motionScheme = MotionScheme.expressive(),
         typography = TeleDriveTypography,
         shapes = TeleDriveShapes,
-        content = content
-    )
+    ) {
+        CompositionLocalProvider(
+            LocalDisplayColorScheme provides displayScheme,
+            LocalAccentGradient provides gradient,
+            content = content
+        )
+    }
 }

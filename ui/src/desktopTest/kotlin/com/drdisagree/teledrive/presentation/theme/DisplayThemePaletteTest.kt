@@ -5,6 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.drdisagree.teledrive.domain.model.AppTheme
+import com.drdisagree.teledrive.domain.model.AccentPreset
 import com.drdisagree.teledrive.domain.model.ThemeColor
 import com.drdisagree.teledrive.domain.model.ThemeStyle
 import com.drdisagree.teledrive.domain.model.UserPreferences
@@ -29,35 +30,22 @@ class DisplayThemePaletteTest {
     }
 
     @Test
-    fun blackPresetPreservesAccentStyleAndAllColorChoicesRemainDistinct() {
-        val original = UserPreferences(themeColor = ThemeColor.GREEN, themeStyle = ThemeStyle.EXPRESSIVE)
+    fun displayAndAccentSelectionsAreIndependent() {
+        val original = UserPreferences(themeColor = ThemeColor.GREEN, themeStyle = ThemeStyle.EXPRESSIVE,
+            accentPreset = AccentPreset.MINT, customAccentArgb = 0xFF123456.toInt())
         val black = original.withDisplayPalette(ThemeColor.AMOLED_BLACK)
         assertEquals(ThemeStyle.EXPRESSIVE, black.themeStyle)
-        assertEquals(ThemeStyle.MONOCHROME, black.themeStyle.forThemeColor(black.themeColor))
+        assertEquals(AccentPreset.MINT, black.accentPreset)
+        assertEquals(original.customAccentArgb, black.customAccentArgb)
         assertTrue(black.matchesDisplayPalette(ThemeColor.AMOLED_BLACK))
-        listOf(ThemeColor.BLUE, ThemeColor.TEAL, ThemeColor.GREEN, ThemeColor.YELLOW, ThemeColor.ORANGE)
-            .forEach { color ->
-                val next = black.withAccentColor(color)
-                assertEquals(color, next.themeColor)
-                assertEquals(ThemeStyle.EXPRESSIVE, next.themeStyle)
-                assertEquals(black.accentPreviewStyle(color), next.themeStyle)
-            }
-    }
-
-    @Test
-    fun existingMonochromePreferencesRecoverWhenARealColorIsSelected() {
-        for (legacyColor in listOf(ThemeColor.AMOLED_BLACK, ThemeColor.ORANGE, ThemeColor.ROSEWOOD)) {
-            val legacy = UserPreferences(themeColor = legacyColor, themeStyle = ThemeStyle.MONOCHROME)
-            val colors = ThemeColor.entries.filter { it != ThemeColor.AMOLED_BLACK && it != ThemeColor.AUTO }
-            colors.forEach { color ->
-                val preview = legacy.accentPreviewStyle(color)
-                assertTrue(preview != ThemeStyle.MONOCHROME)
-                assertEquals(preview, legacy.withAccentColor(color).themeStyle)
-            }
+        for (accent in AccentPreset.entries) {
+            val next = black.copy(accentPreset = accent)
+            assertTrue(next.matchesDisplayPalette(ThemeColor.AMOLED_BLACK))
+            assertEquals(AppTheme.DARK, next.theme)
+            assertEquals(black.themeColor, next.themeColor)
+            assertEquals(black.themeStyle, next.themeStyle)
+            assertEquals(black.pureBlack, next.pureBlack)
         }
-        val manual = UserPreferences(themeColor = ThemeColor.ORANGE, themeStyle = ThemeStyle.MONOCHROME)
-        // Explicit monochrome rendering is still available, until a user picks a new color.
-        assertEquals(ThemeStyle.MONOCHROME, manual.themeStyle.forThemeColor(manual.themeColor))
     }
 
     @Test

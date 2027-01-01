@@ -1246,5 +1246,18 @@
     <string name="preview_media_preparing">Preparing file…</string>
     <string name="preview_media_edit_failed">Could not process this file.</string>
     <string name="preview_media_saved">Edited copy saved.</string>
+    <string name="accent_match_theme">Match theme</string>
+    <string name="accent_neutral">Neutral</string>
+    <string name="accent_aurora_gradient">Aurora gradient</string>
+    <string name="accent_sunset_gradient">Sunset gradient</string>
+    <string name="accent_berry_gradient">Berry gradient</string>
+    <string name="accent_custom">Custom</string>
+    <string name="accent_custom_hex">Hex color (#RRGGBB)</string>
+    <string name="accent_custom_invalid">Enter six hexadecimal digits.</string>
+    <string name="accent_red">Red</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_sample">Text and icons</string>
+    <string name="accent_apply">Apply</string>
 </resources>
 

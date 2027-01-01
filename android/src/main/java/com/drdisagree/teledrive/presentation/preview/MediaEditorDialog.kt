@@ -209,7 +209,7 @@ internal fun MediaEditorDialog(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
-                            error = true
+                            failed = true
                         } finally {
                             if (!registered) output?.delete()
                             saving = false

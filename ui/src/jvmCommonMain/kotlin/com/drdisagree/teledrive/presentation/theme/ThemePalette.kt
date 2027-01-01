@@ -68,27 +68,6 @@ internal fun UserPreferences.withDisplayPalette(color: ThemeColor): UserPreferen
 internal fun ThemeStyle.forThemeColor(color: ThemeColor?): ThemeStyle =
     if (color == ThemeColor.AMOLED_BLACK) ThemeStyle.MONOCHROME else this
 
-/** Match the swatch to the style that selecting that accent will actually use.
- * Choosing a real color also recovers old installations whose AMOLED preset
- * persisted Monochrome. Users may still choose Monochrome explicitly afterwards. */
-internal fun UserPreferences.accentPreviewStyle(color: ThemeColor): ThemeStyle = when {
-    color == ThemeColor.AMOLED_BLACK -> ThemeStyle.MONOCHROME
-    color == ThemeColor.AUTO -> ThemeStyle.VIBRANT
-    themeStyle == ThemeStyle.MONOCHROME ->
-        displayThemePalettes[color] ?: ThemeStyle.VIBRANT
-    else -> themeStyle
-}
-
-internal fun UserPreferences.withAccentColor(color: ThemeColor): UserPreferences =
-    when (color) {
-        ThemeColor.AMOLED_BLACK -> withDisplayPalette(color)
-        ThemeColor.AUTO -> copy(
-            themeColor = color,
-            themeStyle = if (themeStyle == ThemeStyle.MONOCHROME) ThemeStyle.VIBRANT else themeStyle
-        )
-        else -> copy(themeColor = color, themeStyle = accentPreviewStyle(color))
-    }
-
 internal fun UserPreferences.matchesDisplayPalette(color: ThemeColor): Boolean =
     themeColor == color && if (color == ThemeColor.AMOLED_BLACK) {
         theme == AppTheme.DARK && !pureBlack

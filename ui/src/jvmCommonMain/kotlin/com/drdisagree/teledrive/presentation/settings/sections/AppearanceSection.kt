@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.model.AccentPreset
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.domain.model.LauncherIcon
 import com.drdisagree.teledrive.domain.model.LayoutDensity
@@ -47,8 +48,8 @@ import com.drdisagree.teledrive.presentation.settings.SettingsUiState
 import com.drdisagree.teledrive.presentation.settings.SettingsViewModel
 import com.drdisagree.teledrive.presentation.settings.ThemeColorPicker
 import com.drdisagree.teledrive.presentation.theme.displayThemePalettes
-import com.drdisagree.teledrive.presentation.theme.accentPreviewStyle
-import com.drdisagree.teledrive.presentation.theme.withAccentColor
+import com.drdisagree.teledrive.presentation.settings.AccentColorPicker
+import com.drdisagree.teledrive.presentation.settings.CustomAccentDialog
 import com.drdisagree.teledrive.presentation.theme.matchesDisplayPalette
 import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
 import com.drdisagree.teledrive.presentation.theme.withDisplayPalette
@@ -111,6 +112,7 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
     val iconOptions = LocalLauncherIconOptions.current
     val iconLabels = LauncherIcon.entries.zip(stringArrayResource(Res.array.launcher_icon_labels)).toMap()
     var showStyleDialog by remember { mutableStateOf(false) }
+    var showCustomAccent by remember { mutableStateOf(false) }
     val colorLabels = ThemeColor.entries.zip(stringArrayResource(Res.array.theme_color_labels)).toMap() + mapOf(
         ThemeColor.OCEAN to stringResource(Res.string.palette_ocean),
         ThemeColor.MINT to stringResource(Res.string.palette_mint),
@@ -196,16 +198,46 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
             }
         }
     }
+    if (showCustomAccent) {
+        CustomAccentDialog(
+            initialArgb = prefs.customAccentArgb,
+            onDismiss = { showCustomAccent = false },
+            onApply = { argb ->
+                showCustomAccent = false
+                viewModel.update { it.copy(accentPreset = AccentPreset.CUSTOM, customAccentArgb = argb) }
+            }
+        )
+    }
     SettingsGroup(stringResource(Res.string.settings_group_colors)) {
         add {
-            ThemeColorPicker(
-                colors = themeColors,
-                labels = colorLabels,
-                selected = themeColor,
-                style = prefs.themeStyle,
-                styleForColor = { choice -> prefs.accentPreviewStyle(choice) },
-                onSelect = { choice -> viewModel.update { it.withAccentColor(choice) } }
+            AccentColorPicker(
+                selected = prefs.accentPreset,
+                customArgb = prefs.customAccentArgb,
+                onSelect = { choice -> viewModel.update { it.copy(accentPreset = choice) } },
+                onCustom = { showCustomAccent = true }
             )
+        }
+    }
+    SettingsGroup(stringResource(Res.string.settings_group_display)) {
+        add {
+            Column {
+                Text(
+                    text = stringResource(Res.string.settings_display_palettes),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp)
+                )
+                ThemeColorPicker(
+                    colors = listOf(if (capabilities.supportsDynamicColor) ThemeColor.AUTO else ThemeColor.BLUE) + displayThemePalettes.keys,
+                    labels = colorLabels,
+                    selected = themeColor,
+                    style = prefs.themeStyle,
+                    previewDark = previewDark,
+                    surfacePreview = true,
+                    styleForColor = { displayThemePalettes[it] ?: prefs.themeStyle },
+                    matchesSelection = { choice -> if (choice in displayThemePalettes) prefs.matchesDisplayPalette(choice) else themeColor == choice },
+                    onSelect = { choice -> viewModel.update { if (choice in displayThemePalettes) it.withDisplayPalette(choice) else it.copy(themeColor = choice) } }
+                )
+            }
         }
         add {
             SettingsClickRow(
@@ -219,28 +251,6 @@ internal fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMo
                 enabled = themeColor != ThemeColor.AUTO && themeColor != ThemeColor.AMOLED_BLACK,
                 onClick = { showStyleDialog = true }
             )
-        }
-    }
-    SettingsGroup(stringResource(Res.string.settings_group_display)) {
-        add {
-            Column {
-                Text(
-                    text = stringResource(Res.string.settings_display_palettes),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 16.dp, top = 12.dp)
-                )
-                ThemeColorPicker(
-                    colors = displayThemePalettes.keys.toList(),
-                    labels = colorLabels,
-                    selected = themeColor,
-                    style = prefs.themeStyle,
-                    previewDark = previewDark,
-                    surfacePreview = true,
-                    styleForColor = { displayThemePalettes.getValue(it) },
-                    matchesSelection = { choice -> prefs.matchesDisplayPalette(choice) },
-                    onSelect = { choice -> viewModel.update { it.withDisplayPalette(choice) } }
-                )
-            }
         }
         add {
             SettingsClickRow(

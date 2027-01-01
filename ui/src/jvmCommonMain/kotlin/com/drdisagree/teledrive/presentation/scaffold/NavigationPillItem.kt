@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.presentation.navigation.TopLevelDestination
 import org.jetbrains.compose.resources.stringResource
+import com.drdisagree.teledrive.presentation.theme.LocalAccentGradient
+import com.drdisagree.teledrive.presentation.theme.foregroundGradient
+import com.drdisagree.teledrive.presentation.theme.readableAccent
 
 @Composable
 internal fun NavigationPillItem(
@@ -37,6 +41,11 @@ internal fun NavigationPillItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val rawGradient = LocalAccentGradient.current
+    val selectedBackground = MaterialTheme.colorScheme.secondaryContainer
+    val gradient = remember(selected, rawGradient, selectedBackground) {
+        if (selected) rawGradient.map { readableAccent(it, selectedBackground) } else emptyList()
+    }
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.onSecondaryContainer
@@ -58,7 +67,7 @@ internal fun NavigationPillItem(
             imageVector = if (selected) destination.selectedIcon else destination.icon,
             contentDescription = if (selected) null else label,
             tint = contentColor,
-            modifier = Modifier.size(ICON_SIZE)
+            modifier = Modifier.size(ICON_SIZE).foregroundGradient(gradient)
         )
         AnimatedVisibility(
             visible = selected,
@@ -72,6 +81,7 @@ internal fun NavigationPillItem(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     color = contentColor,
+                    modifier = Modifier.foregroundGradient(gradient),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

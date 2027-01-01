@@ -8,6 +8,7 @@ import kotlin.io.encoding.Base64
 import com.drdisagree.teledrive.core.telegram.TelegramCredentials
 import com.drdisagree.teledrive.data.local.preferences.PreferenceKeys
 import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.model.AccentPreset
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.HiddenFilesLockTimeout
 import com.drdisagree.teledrive.domain.model.VideoDoubleTapSeek
@@ -122,6 +123,8 @@ class SettingsRepositoryImpl(
                 ?.let { runCatching { enumValueOf<ThemeColor>(it) }.getOrNull() }
                 ?: ThemeColor.BLUE.takeIf { this[PreferenceKeys.DYNAMIC_COLOR] == false },
             themeStyle = enumOrDefault(this[PreferenceKeys.THEME_STYLE], defaults.themeStyle),
+            accentPreset = enumOrDefault(this[PreferenceKeys.ACCENT_PRESET], defaults.accentPreset),
+            customAccentArgb = (this[PreferenceKeys.CUSTOM_ACCENT_ARGB] ?: AccentPreset.DEFAULT_CUSTOM_ARGB) or 0xFF000000.toInt(),
             pureBlack = this[PreferenceKeys.PURE_BLACK] ?: defaults.pureBlack,
             liquidGlass = this[PreferenceKeys.LIQUID_GLASS] ?: defaults.liquidGlass,
             liquidGlassBatterySaver = this[PreferenceKeys.LIQUID_GLASS_BATTERY_SAVER]
@@ -253,6 +256,8 @@ class SettingsRepositoryImpl(
         }
         remove(PreferenceKeys.DYNAMIC_COLOR)
         this[PreferenceKeys.THEME_STYLE] = prefs.themeStyle.name
+        this[PreferenceKeys.ACCENT_PRESET] = prefs.accentPreset.name
+        this[PreferenceKeys.CUSTOM_ACCENT_ARGB] = prefs.customAccentArgb or 0xFF000000.toInt()
         this[PreferenceKeys.PURE_BLACK] = prefs.pureBlack
         this[PreferenceKeys.LIQUID_GLASS] = prefs.liquidGlass
         this[PreferenceKeys.LIQUID_GLASS_BATTERY_SAVER] = prefs.liquidGlassBatterySaver

@@ -112,6 +112,8 @@ fun TeleDriveApp(
         darkTheme = darkTheme,
         themeColor = state.themeColor,
         themeStyle = state.themeStyle,
+        accentPreset = state.accentPreset,
+        customAccentArgb = state.customAccentArgb,
         pureBlack = state.pureBlack
     ) {
         val dialogBackdrop = if (liquidGlass) rememberGlassBackdrop() else null

@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.presentation
 
 import com.drdisagree.teledrive.domain.model.AppTheme
+import com.drdisagree.teledrive.domain.model.AccentPreset
 import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.ThemeColor
 import com.drdisagree.teledrive.domain.model.ThemeStyle
@@ -15,5 +16,7 @@ data class AppUiState(
     val pureBlack: Boolean = false,
     val liquidGlass: Boolean = false,
     val compactLayout: Boolean = false,
-    val locked: Boolean = false
+    val locked: Boolean = false,
+    val accentPreset: AccentPreset = AccentPreset.MATCH_THEME,
+    val customAccentArgb: Int = AccentPreset.DEFAULT_CUSTOM_ARGB
 )

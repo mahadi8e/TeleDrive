@@ -98,6 +98,8 @@ class AppViewModel(
             language = prefs.language,
             themeColor = prefs.themeColor,
             themeStyle = prefs.themeStyle,
+            accentPreset = prefs.accentPreset,
+            customAccentArgb = prefs.customAccentArgb,
             pureBlack = prefs.pureBlack,
             liquidGlass = prefs.liquidGlass && !paused,
             compactLayout = prefs.layoutDensity == LayoutDensity.COMPACT,
