@@ -46,7 +46,10 @@ private fun mix(a: Color, b: Color, amount: Float) = Color(
 /** Adapt a foreground to at least 4.5:1 contrast on the current surfaces.
  * Preserve its hue as far as possible rather than using a fixed light or dark variant.
  */
-internal fun readableAccent(color: Color, vararg backgrounds: Color): Color {
+internal fun readableAccent(color: Color, background: Color): Color =
+    readableAccent(color, listOf(background))
+
+internal fun readableAccent(color: Color, backgrounds: List<Color>): Color {
     if (backgrounds.isEmpty()) return color
     fun score(candidate: Color) = backgrounds.minOf { contrastRatio(candidate, it) }
     val opaque = color.copy(alpha = 1f)
@@ -74,7 +77,7 @@ internal fun ColorScheme.withForegroundAccent(preset: AccentPreset, customArgb: 
     val first = colors.first()
     val middle = colors[colors.size / 2]
     val last = colors.last()
-    fun onNormal(c: Color) = readableAccent(c, surface, surfaceContainer, surfaceContainerHighest, background)
+    fun onNormal(c: Color) = readableAccent(c, listOf(surface, surfaceContainer, surfaceContainerHighest, background))
     val p = onNormal(first)
     val s = onNormal(middle)
     val t = onNormal(last)
@@ -88,7 +91,7 @@ internal fun ColorScheme.withForegroundAccent(preset: AccentPreset, customArgb: 
         onBackground = readableAccent(middle, background),
         onSurface = onNormal(mix(middle, onSurface, 0.12f)),
         onSurfaceVariant = readableAccent(mix(last, onSurfaceVariant, 0.42f),
-            surfaceVariant, surfaceContainerHighest, surface),
+            listOf(surfaceVariant, surfaceContainerHighest, surface)),
         onPrimaryContainer = readableAccent(first, primaryContainer),
         onSecondaryContainer = readableAccent(middle, secondaryContainer),
         onTertiaryContainer = readableAccent(last, tertiaryContainer),
