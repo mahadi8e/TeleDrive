@@ -30,7 +30,7 @@ jobs:
         run: |
           ./gradlew --no-daemon --no-configuration-cache --stacktrace \
             -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
-            :shared:desktopTest --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
+            :shared:desktopTest --tests '*GalleryQueryTest' --tests '*TransferTotalsTest' --tests '*BackupSessionProgressTest' \
             --tests '*AutomaticBackupSafetyTest' --tests '*BackupHoldDrainTest' --tests '*BackupScanTest' \
             --tests '*AndroidUpdateAssetSelectorTest' --tests '*AndroidUpdateFeedTest' --tests '*WhatsNewNotesTest' \
             --tests '*AudioPlaybackOrderTest' --tests '*AudioBufferTimeTest' --tests '*AudioBufferTimePreferencesTest' --tests '*VideoDoubleTapSeekTest' --tests '*VideoDoubleTapSeekPreferencesTest' --tests '*RemotePlaybackRecoveryTest' --tests '*StreamDiagnosticsTest' --tests '*DebugLogRecorderTest' --tests '*RemoteDownloadRecoveryTest' --tests '*UploadVerifierTest' --tests '*DownloadMetadataTest' --tests '*UpdateNotificationPolicyTest' --tests '*UpdateNotificationPreferencesTest'
