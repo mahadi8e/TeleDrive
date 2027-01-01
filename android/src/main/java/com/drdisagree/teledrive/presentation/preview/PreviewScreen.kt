@@ -29,6 +29,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -55,6 +56,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -83,6 +90,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -161,7 +169,7 @@ import com.drdisagree.teledrive.presentation.preview.page.PreviewPage
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PreviewScreen(
     onBack: () -> Unit,
@@ -276,7 +284,8 @@ fun PreviewScreen(
         editorTarget = null
     }
 
-    val mediaDock = currentFile.category == FileCategory.IMAGE || currentFile.category == FileCategory.VIDEO
+    val photoPreview = currentFile.category == FileCategory.IMAGE
+    val mediaDock = photoPreview || currentFile.category == FileCategory.VIDEO
     val mediaHeader = mediaDock || currentFile.category == FileCategory.AUDIO
     val immersive = currentFile.category == FileCategory.IMAGE ||
             currentFile.category == FileCategory.VIDEO ||
@@ -349,6 +358,16 @@ fun PreviewScreen(
     }
 
     val previewBackdrop = if (LocalLiquidGlass.current) rememberGlassBackdrop() else null
+    // Photo chrome is a lightweight overlay: the pager and zoom state never move or resize.
+    val chromeDuration = if (photoPreview) PHOTO_CHROME_DURATION_MS else PREVIEW_CHROME_DURATION_MS
+    val chromeSurface = MaterialTheme.colorScheme.surface
+    val photoHeaderScrim = remember(chromeSurface) {
+        Brush.verticalGradient(
+            0f to chromeSurface.copy(alpha = 0.86f),
+            0.70f to chromeSurface.copy(alpha = 0.68f),
+            1f to chromeSurface.copy(alpha = 0f)
+        )
+    }
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -459,8 +478,12 @@ fun PreviewScreen(
 
             AnimatedVisibility(
                 visible = chromeShown,
-                enter = slideInVertically(tween(PREVIEW_CHROME_DURATION_MS)) { height -> -height } + fadeIn(tween(PREVIEW_CHROME_DURATION_MS)),
-                exit = slideOutVertically(tween(PREVIEW_CHROME_DURATION_MS)) { height -> -height } + fadeOut(tween(PREVIEW_CHROME_DURATION_MS)),
+                enter = slideInVertically(tween(chromeDuration, easing = FastOutSlowInEasing)) { height ->
+                    if (photoPreview) -height / 5 else -height
+                } + fadeIn(tween(chromeDuration, easing = FastOutSlowInEasing)),
+                exit = slideOutVertically(tween(chromeDuration, easing = FastOutSlowInEasing)) { height ->
+                    if (photoPreview) -height / 5 else -height
+                } + fadeOut(tween(chromeDuration, easing = FastOutSlowInEasing)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onPreviewKeyEvent { event ->
@@ -478,6 +501,11 @@ fun PreviewScreen(
                     LocalGlassMenuBackdrop provides previewBackdrop
                 ) {
                     TopAppBar(
+                        // Stable insets keep the overlay from jumping while system bars animate.
+                        windowInsets = if (photoPreview) WindowInsets.systemBarsIgnoringVisibility
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                        else TopAppBarDefaults.windowInsets,
+                        modifier = if (photoPreview) Modifier.background(photoHeaderScrim) else Modifier,
                         title = {
                             GlassToolbarTitle {
                                 if (mediaHeader && currentFileReady) {
@@ -739,7 +767,7 @@ fun PreviewScreen(
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = if (previewBackdrop != null) {
+                            containerColor = if (photoPreview || previewBackdrop != null) {
                                 Color.Transparent
                             } else {
                                 MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
@@ -750,15 +778,23 @@ fun PreviewScreen(
             }
             AnimatedVisibility(
                 visible = chromeShown && mediaDock && currentFileReady,
-                enter = slideInVertically(tween(PREVIEW_CHROME_DURATION_MS)) { it } + fadeIn(tween(PREVIEW_CHROME_DURATION_MS)),
-                exit = slideOutVertically(tween(PREVIEW_CHROME_DURATION_MS)) { it } + fadeOut(tween(PREVIEW_CHROME_DURATION_MS)),
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp)
+                enter = slideInVertically(tween(chromeDuration, easing = FastOutSlowInEasing)) { height ->
+                    if (photoPreview) height / 5 else height
+                } + fadeIn(tween(chromeDuration, easing = FastOutSlowInEasing)),
+                exit = slideOutVertically(tween(chromeDuration, easing = FastOutSlowInEasing)) { height ->
+                    if (photoPreview) height / 5 else height
+                } + fadeOut(tween(chromeDuration, easing = FastOutSlowInEasing)),
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .then(if (photoPreview) Modifier.windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+                    else Modifier.navigationBarsPadding())
+                    .padding(bottom = 8.dp)
             ) {
                 MediaPreviewDock(
                     onShare = { pendingMediaAction = PendingMediaAction(currentFile, false) },
                     onEdit = { pendingMediaAction = PendingMediaAction(currentFile, true) },
                     editEnabled = editAllowed,
-                    onTrash = { deleteTarget = currentFile }
+                    onTrash = { deleteTarget = currentFile },
+                    translucent = photoPreview
                 )
             }
         }

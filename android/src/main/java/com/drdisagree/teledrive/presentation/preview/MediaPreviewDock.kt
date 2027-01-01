@@ -32,6 +32,7 @@ import com.drdisagree.teledrive.resources.trash
 import org.jetbrains.compose.resources.stringResource
 
 internal const val PREVIEW_CHROME_DURATION_MS = 220
+internal const val PHOTO_CHROME_DURATION_MS = 280
 internal val MEDIA_PREVIEW_DOCK_HEIGHT = 80.dp
 
 @Composable
@@ -50,13 +51,15 @@ internal fun MediaPreviewDock(
     onShare: () -> Unit,
     onEdit: () -> Unit,
     editEnabled: Boolean,
-    onTrash: () -> Unit
+    onTrash: () -> Unit,
+    translucent: Boolean = false
 ) {
     Surface(
         modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = 420.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (translucent) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f)
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = MaterialTheme.shapes.extraLarge,
-        tonalElevation = 3.dp
+        tonalElevation = if (translucent) 0.dp else 3.dp
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
