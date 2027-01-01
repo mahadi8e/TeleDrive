@@ -154,6 +154,27 @@ class GalleryQueryTest {
     }
 
     @Test
+    fun `loved albums independently count image video and audio without leaking private files`() = runBlocking {
+        val folders = harness.database.folderDao()
+        folders.upsert(FolderEntity("secret-loved", TEST_CHAT, null, "Secret", isHidden = true, createdAt = 1, modifiedAt = 1))
+        files.upsert(photo("loved-image", 1).copy(isFavorite = true))
+        files.upsert(photo("loved-video", 2).copy(isFavorite = true, category = FileCategory.VIDEO))
+        files.upsert(photo("loved-audio", 3).copy(isFavorite = true, category = FileCategory.AUDIO))
+        files.upsert(photo("hidden-audio", 4).copy(isFavorite = true, category = FileCategory.AUDIO, folderId = "secret-loved"))
+        files.upsert(photo("archived-audio", 5).copy(isFavorite = true, category = FileCategory.AUDIO, isArchived = true))
+        files.upsert(photo("other-chat", 6).copy(isFavorite = true, category = FileCategory.AUDIO, chatId = TEST_CHAT + 1))
+        for ((category, id) in listOf(FileCategory.IMAGE to "loved-image", FileCategory.VIDEO to "loved-video", FileCategory.AUDIO to "loved-audio")) {
+            val album = files.observeMediaAlbums(FileQueryBuilder.buildFavoritesAlbum(TEST_CHAT, FileSortField.DATE_TAKEN, listOf(category)))
+            assertEquals(listOf(1 to id), album.first().map { it.itemCount to it.coverFileId })
+            val query = spec(SortDirection.DESCENDING).copy(favoritesOnly = true, categories = listOf(category))
+            assertEquals(listOf(id), files.idList(FileQueryBuilder.buildIds(query)))
+        }
+        files.setFavorite(listOf("loved-audio"), false)
+        val audio = files.observeMediaAlbums(FileQueryBuilder.buildFavoritesAlbum(TEST_CHAT, FileSortField.DATE_TAKEN, listOf(FileCategory.AUDIO)))
+        assertEquals(emptyList<Int>(), audio.first().map { it.itemCount })
+    }
+
+    @Test
     fun `albums sort by name with loose media last`() = runBlocking {
         val folders = harness.database.folderDao()
         folders.upsert(FolderEntity("b", TEST_CHAT, null, "beach", createdAt = 1, modifiedAt = 1))

@@ -113,7 +113,9 @@ fun PlayerControls(
     onPreferredAudioLanguage: (String) -> Unit = {},
     onPreferredSubtitleLanguage: (String) -> Unit = {},
     playFocusRequester: FocusRequester? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reserveMediaDock: Boolean = false,
+    audioFavorite: (@Composable () -> Unit)? = null
 ) {
     var playing by remember(player) { mutableStateOf(player.isPlaying) }
     var ended by remember(player) { mutableStateOf(player.playbackState == Player.STATE_ENDED) }
@@ -425,9 +427,13 @@ fun PlayerControls(
                         )
                     )
                     .navigationBarsPadding()
+                    .padding(bottom = if (reserveMediaDock && !audioOnly) MEDIA_PREVIEW_DOCK_HEIGHT else 0.dp)
                     .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 if (audioOnly) {
+                    audioFavorite?.let { favorite ->
+                        Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp)) { favorite() }
+                    }
                     TransportRow(
                         player = player,
                         playing = playing,

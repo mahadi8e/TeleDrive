@@ -25,6 +25,10 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.drdisagree.teledrive.core.media.ThumbnailModel
 import com.drdisagree.teledrive.domain.model.MediaAlbum
+import com.drdisagree.teledrive.domain.model.FileCategory
+import com.drdisagree.teledrive.resources.gallery_loved_images
+import com.drdisagree.teledrive.resources.gallery_loved_videos
+import com.drdisagree.teledrive.resources.gallery_loved_audio
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.album_not_in_folder
 import com.drdisagree.teledrive.resources.collection_favorites_title
@@ -41,6 +45,9 @@ fun AlbumCard(
     onLongClick: (() -> Unit)? = null
 ) {
     val albumName = when {
+        album.favoriteCategory == FileCategory.IMAGE -> stringResource(Res.string.gallery_loved_images)
+        album.favoriteCategory == FileCategory.VIDEO -> stringResource(Res.string.gallery_loved_videos)
+        album.favoriteCategory == FileCategory.AUDIO -> stringResource(Res.string.gallery_loved_audio)
         album.favorites -> stringResource(Res.string.collection_favorites_title)
         else -> album.name ?: stringResource(Res.string.album_not_in_folder)
     }

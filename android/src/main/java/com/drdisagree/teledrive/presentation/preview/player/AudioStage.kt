@@ -81,7 +81,7 @@ internal fun AudioStage(player: Player, fallbackTitle: String, modifier: Modifie
             }
         }
         Text(
-            text = metadata.title?.toString() ?: fallbackTitle,
+            text = fallbackTitle,
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,

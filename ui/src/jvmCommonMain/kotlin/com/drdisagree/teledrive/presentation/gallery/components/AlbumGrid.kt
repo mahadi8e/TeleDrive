@@ -133,7 +133,7 @@ internal fun AlbumGrid(
 }
 
 private fun MediaAlbum.gridKey(): String =
-    if (favorites) FAVORITES_ALBUM_KEY else folderId ?: UNFILED_ALBUM_KEY
+    if (favorites) "$FAVORITES_ALBUM_KEY-${favoriteCategory?.name.orEmpty()}" else folderId ?: UNFILED_ALBUM_KEY
 
 private const val UNFILED_ALBUM_KEY = "__unfiled__"
 

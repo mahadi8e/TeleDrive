@@ -24,7 +24,8 @@ sealed interface Route {
     data class GalleryAlbum(
         val folderId: String?,
         val title: String,
-        val favorites: Boolean = false
+        val favorites: Boolean = false,
+        val favoriteCategory: String? = null
     ) : Route
 
     @Serializable

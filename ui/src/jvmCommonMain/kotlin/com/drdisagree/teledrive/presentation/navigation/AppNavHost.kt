@@ -25,6 +25,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import org.koin.compose.koinInject
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.gallery_loved_images
+import com.drdisagree.teledrive.resources.gallery_loved_videos
+import com.drdisagree.teledrive.resources.gallery_loved_audio
 import com.drdisagree.teledrive.resources.album_not_in_folder
 import com.drdisagree.teledrive.resources.collection_favorites_title
 import com.drdisagree.teledrive.presentation.channels.ChannelsScreen
@@ -208,6 +211,9 @@ fun AppNavHost(
             UnderBottomBar {
                 val unfiledAlbumName = stringResource(Res.string.album_not_in_folder)
                 val favoritesAlbumName = stringResource(Res.string.collection_favorites_title)
+                val lovedImages = stringResource(Res.string.gallery_loved_images)
+                val lovedVideos = stringResource(Res.string.gallery_loved_videos)
+                val lovedAudio = stringResource(Res.string.gallery_loved_audio)
                 GalleryScreen(
                     onOpenFile = { id, sequence ->
                         navController.navigateOnce(sequence.routeFor(id))
@@ -216,8 +222,14 @@ fun AppNavHost(
                         navController.navigateOnce(
                             Route.GalleryAlbum(
                                 folderId = album.folderId,
-                                title = if (album.favorites) favoritesAlbumName else album.name ?: unfiledAlbumName,
-                                favorites = album.favorites
+                                title = when (album.favoriteCategory?.name) {
+                                    "IMAGE" -> lovedImages
+                                    "VIDEO" -> lovedVideos
+                                    "AUDIO" -> lovedAudio
+                                    else -> if (album.favorites) favoritesAlbumName else album.name ?: unfiledAlbumName
+                                },
+                                favorites = album.favorites,
+                                favoriteCategory = album.favoriteCategory?.name
                             )
                         )
                     },

@@ -157,6 +157,8 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.datasource)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
     if (providers.gradleProperty("withFfmpegDecoder").isPresent) {
         implementation(libs.androidx.media3.decoder.ffmpeg)
     }

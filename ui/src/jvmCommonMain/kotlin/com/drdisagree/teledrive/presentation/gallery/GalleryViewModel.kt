@@ -9,6 +9,7 @@ import androidx.paging.cachedIn
 import androidx.paging.map
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
@@ -103,7 +104,13 @@ class GalleryViewModel(
     private val favorites = route?.favorites == true
     private val isAlbumView = route != null || collectionRoute?.overview == false
 
-    private val tab = MutableStateFlow(GalleryTab.ALL)
+    private val favoriteCategory = route?.favoriteCategory?.let { name -> FileCategory.entries.firstOrNull { it.name == name } }
+    private val tab = MutableStateFlow(when (favoriteCategory) {
+        FileCategory.IMAGE -> GalleryTab.PHOTOS
+        FileCategory.VIDEO -> GalleryTab.VIDEOS
+        FileCategory.AUDIO -> GalleryTab.AUDIO
+        else -> GalleryTab.ALL
+    })
     private val ownSort = route != null || collectionRoute != null
     private val sort = combine(
         settingsRepository.preferences.map { it.gallerySortField to it.gallerySortDirection },
@@ -135,7 +142,7 @@ class GalleryViewModel(
         FileQuerySpec(
             folderId = albumFolderId,
             filterByFolder = isAlbumView && !favorites,
-            categories = currentTab.categories,
+            categories = favoriteCategory?.let { listOf(it) } ?: currentTab.categories,
             favoritesOnly = favorites,
             hiddenOnly = hidden,
             archivedOnly = archived,
@@ -159,10 +166,20 @@ class GalleryViewModel(
             else if (hidden) fileRepository.observeHiddenAlbums(field, direction)
             else if (archived) fileRepository.observeArchivedAlbums(field, direction)
             else combine(
-                fileRepository.observeFavoritesAlbum(field),
+                fileRepository.observeLovedAlbum(field, FileCategory.IMAGE),
+                fileRepository.observeLovedAlbum(field, FileCategory.VIDEO),
+                fileRepository.observeLovedAlbum(field, FileCategory.AUDIO),
                 fileRepository.observeAlbums(field, direction)
-            ) { favoritesAlbum, folders -> listOfNotNull(favoritesAlbum) + folders }
+            ) { images, videos, audio, folders ->
+                listOf(
+                    images ?: emptyLovedAlbum(FileCategory.IMAGE),
+                    videos ?: emptyLovedAlbum(FileCategory.VIDEO),
+                    audio ?: emptyLovedAlbum(FileCategory.AUDIO)
+                ) + folders
+            }
         }
+
+    private fun emptyLovedAlbum(category: FileCategory) = MediaAlbum(null, null, 0, null, 0L, true, category)
 
     val previewSequence: StateFlow<PreviewSequence?> = spec.map { query ->
         PreviewSequence(

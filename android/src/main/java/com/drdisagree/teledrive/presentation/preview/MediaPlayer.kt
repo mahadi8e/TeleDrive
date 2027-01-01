@@ -122,7 +122,10 @@ fun MediaPlayer(
     onSavePosition: (Long, Long) -> Unit = { _, _ -> },
     session: PlayerSession = remember { PlayerSession() },
     modifier: Modifier = Modifier,
-    managedAudioPlayer: Player? = null
+    managedAudioPlayer: Player? = null,
+    reserveMediaDock: Boolean = false,
+    audioFavorite: (@Composable () -> Unit)? = null,
+    pauseForEditor: Boolean = false
 ) {
     val context = LocalContext.current
     val activePage by rememberUpdatedState(isActivePage)
@@ -139,6 +142,7 @@ fun MediaPlayer(
 
     val holder = remember(content) { mutableStateOf<ExoPlayer?>(null) }
     val player: Player? = managedAudioPlayer ?: holder.value
+    LaunchedEffect(player, pauseForEditor) { if (pauseForEditor) player?.pause() }
     val failedDecoders = remember(content) { mutableSetOf<String>() }
 
     LaunchedEffect(holder, isActivePage, managedAudioPlayer) {
@@ -546,7 +550,9 @@ fun MediaPlayer(
                 },
                 onPreferredAudioLanguage = onPreferredAudioLanguage,
                 onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
-                playFocusRequester = playFocus
+                playFocusRequester = playFocus,
+                reserveMediaDock = reserveMediaDock,
+                audioFavorite = audioFavorite
             )
         }
         if (locked) {

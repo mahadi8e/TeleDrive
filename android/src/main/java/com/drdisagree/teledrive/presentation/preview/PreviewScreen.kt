@@ -29,6 +29,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.CircularProgressIndicator
+import com.drdisagree.teledrive.presentation.common.Formatters
+import com.drdisagree.teledrive.resources.common_cancel
+import com.drdisagree.teledrive.resources.preview_media_preparing
+import com.drdisagree.teledrive.resources.preview_media_edit_failed
+import com.drdisagree.teledrive.resources.preview_media_saved
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -177,6 +192,10 @@ fun PreviewScreen(
     var renameTarget by remember { mutableStateOf<DriveFile?>(null) }
     var deleteTarget by remember { mutableStateOf<DriveFile?>(null) }
     var showOverflow by remember { mutableStateOf(false) }
+    var pendingMediaAction by remember { mutableStateOf<PendingMediaAction?>(null) }
+    var editorTarget by remember { mutableStateOf<DriveFile?>(null) }
+    val editFailedMessage = stringResource(Res.string.preview_media_edit_failed)
+    val savedMessage = stringResource(Res.string.preview_media_saved)
 
     var pendingAudioShare by remember { mutableStateOf<DriveFile?>(null) }
     val audioPermissionLauncher = rememberLauncherForActivityResult(
@@ -253,8 +272,12 @@ fun PreviewScreen(
         showOverflow = false
         renameTarget = null
         deleteTarget = null
+        pendingMediaAction = null
+        editorTarget = null
     }
 
+    val mediaDock = currentFile.category == FileCategory.IMAGE || currentFile.category == FileCategory.VIDEO
+    val mediaHeader = mediaDock || currentFile.category == FileCategory.AUDIO
     val immersive = currentFile.category == FileCategory.IMAGE ||
             currentFile.category == FileCategory.VIDEO ||
             MimeTypes.isPdf(currentFile.mimeType) ||
@@ -263,6 +286,22 @@ fun PreviewScreen(
     val playerSession = remember { PlayerSession() }
     val inPipMode by koinInject<PipController>().inPipMode.collectAsStateWithLifecycle()
     val chromeShown = (chromeVisible || !immersive) && !inPipMode
+    val editAllowed = viewModel.allowsAudioSession && !currentFile.isHidden
+    val audioLove: (@Composable () -> Unit)? = if (currentFileReady && currentFile.category == FileCategory.AUDIO) {
+        { PreviewLoveButton(currentFile.isFavorite) { viewModel.setFavorite(currentFile, !currentFile.isFavorite) } }
+    } else null
+    LaunchedEffect(pendingMediaAction) {
+        val action = pendingMediaAction ?: return@LaunchedEffect
+        val ready = viewModel.prepareMediaFile(action.file)
+        if (ready == null) {
+            Toast.makeText(context, editFailedMessage, Toast.LENGTH_SHORT).show()
+        } else if (action.edit) {
+            editorTarget = ready
+        } else if (!shareFile(context, ready, shareChooserTitle)) {
+            Toast.makeText(context, shareFailedMessage, Toast.LENGTH_SHORT).show()
+        }
+        pendingMediaAction = null
+    }
 
     val view = LocalView.current
     val activity = LocalActivity.current
@@ -384,7 +423,8 @@ fun PreviewScreen(
                             preferredAudioLanguage = preferredAudioLanguage,
                             onPreferredAudioLanguage = viewModel::setPreferredAudioLanguage,
                             session = playerSession,
-                            managedAudioPlayer = audioPlayer
+                            managedAudioPlayer = audioPlayer,
+                            audioFavorite = audioLove
                         )
                     }
                 } else PreviewPage(
@@ -397,7 +437,10 @@ fun PreviewScreen(
                     dataSourceFactory = dataSourceFactory,
                     onDownload = { viewModel.download(file) },
                     chromeVisible = chromeVisible,
-                    chromeHeld = showOverflow,
+                    chromeHeld = showOverflow || pendingMediaAction != null || editorTarget != null,
+                    reserveMediaDock = file.category == FileCategory.VIDEO,
+                    audioFavorite = if (file.category == FileCategory.AUDIO && file.id == currentFile.id) audioLove else null,
+                    pauseForEditor = editorTarget?.id == file.id || pendingMediaAction?.let { it.edit && it.file.id == file.id } == true,
                     allowBackgroundPlayback = backgroundPlayback && file.category != FileCategory.AUDIO,
                     videoDoubleTapSeekSeconds = videoDoubleTapSeekSeconds,
                     preferredAudioLanguage = preferredAudioLanguage,
@@ -416,8 +459,8 @@ fun PreviewScreen(
 
             AnimatedVisibility(
                 visible = chromeShown,
-                enter = slideInVertically { height -> -height } + fadeIn(),
-                exit = slideOutVertically { height -> -height } + fadeOut(),
+                enter = slideInVertically(tween(PREVIEW_CHROME_DURATION_MS)) { height -> -height } + fadeIn(tween(PREVIEW_CHROME_DURATION_MS)),
+                exit = slideOutVertically(tween(PREVIEW_CHROME_DURATION_MS)) { height -> -height } + fadeOut(tween(PREVIEW_CHROME_DURATION_MS)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .onPreviewKeyEvent { event ->
@@ -437,7 +480,14 @@ fun PreviewScreen(
                     TopAppBar(
                         title = {
                             GlassToolbarTitle {
-                                Text(
+                                if (mediaHeader && currentFileReady) {
+                                    val timestamp = currentFile.dateTakenOrUploaded
+                                    Column {
+                                        Text(Formatters.date(timestamp), style = MaterialTheme.typography.titleMedium)
+                                        Text(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(timestamp)),
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                } else Text(
                                     if (currentFileReady) currentFile.name else audioPlayer?.mediaMetadata?.title?.toString().orEmpty(),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -480,7 +530,9 @@ fun PreviewScreen(
                                             }
                                         }
                                     }
-                                    IconTooltip(label = stringResource(Res.string.preview_file_info)) {
+                                    if (mediaDock) {
+                                        PreviewLoveButton(currentFile.isFavorite) { viewModel.setFavorite(currentFile, !currentFile.isFavorite) }
+                                    } else if (!mediaHeader) IconTooltip(label = stringResource(Res.string.preview_file_info)) {
                                         IconButton(onClick = { viewModel.showInfo(currentFile) }) {
                                             Icon(
                                                 Icons.Filled.Info,
@@ -502,7 +554,11 @@ fun PreviewScreen(
                                             onDismissRequest = { showOverflow = false }
                                         ) {
                                             FocusRingHost {
-                                                DropdownMenuItem(
+                                                if (mediaHeader) DropdownMenuItem(
+                                                    text = { Text(stringResource(Res.string.preview_file_info)) },
+                                                    onClick = { showOverflow = false; viewModel.showInfo(currentFile) }
+                                                )
+                                                if (!mediaHeader) DropdownMenuItem(
                                                     text = {
                                                         Text(
                                                             if (currentFile.isFavorite) stringResource(Res.string.preview_remove_favorites)
@@ -692,7 +748,47 @@ fun PreviewScreen(
                     )
                 }
             }
+            AnimatedVisibility(
+                visible = chromeShown && mediaDock && currentFileReady,
+                enter = slideInVertically(tween(PREVIEW_CHROME_DURATION_MS)) { it } + fadeIn(tween(PREVIEW_CHROME_DURATION_MS)),
+                exit = slideOutVertically(tween(PREVIEW_CHROME_DURATION_MS)) { it } + fadeOut(tween(PREVIEW_CHROME_DURATION_MS)),
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp)
+            ) {
+                MediaPreviewDock(
+                    onShare = { pendingMediaAction = PendingMediaAction(currentFile, false) },
+                    onEdit = { pendingMediaAction = PendingMediaAction(currentFile, true) },
+                    editEnabled = editAllowed,
+                    onTrash = { deleteTarget = currentFile }
+                )
+            }
         }
+    }
+
+    pendingMediaAction?.let { action ->
+        val transfer by remember(action.file.id) { viewModel.mediaTransfer(action.file.id) }.collectAsStateWithLifecycle(initialValue = null)
+        AlertDialog(
+            onDismissRequest = { pendingMediaAction = null },
+            title = { Text(stringResource(Res.string.preview_media_preparing)) },
+            text = {
+                val progress = transfer?.progress
+                if (progress != null) Column {
+                    androidx.compose.material3.LinearProgressIndicator(progress = { progress })
+                    Text("${(progress * 100).toInt()}%")
+                } else CircularProgressIndicator()
+            },
+            confirmButton = { TextButton(onClick = { pendingMediaAction = null }) { Text(stringResource(Res.string.common_cancel)) } }
+        )
+    }
+    editorTarget?.let { target ->
+        MediaEditorDialog(
+            file = target,
+            onDismiss = { editorTarget = null },
+            onSave = { output ->
+                val success = viewModel.saveEditedCopy(target, output.absolutePath, output.extension)
+                if (success) Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
+                success
+            }
+        )
     }
 
     renameTarget?.let { file ->
@@ -775,3 +871,5 @@ private suspend fun shareFile(context: Context, file: DriveFile, chooserTitle: S
     }.onFailure { SafeLog.w("PreviewShareFailed", "Could not share local file", it) }.isSuccess
 }
 
+
+private data class PendingMediaAction(val file: DriveFile, val edit: Boolean)

@@ -161,6 +161,10 @@ class FileRepositoryImpl(
         observeMediaAlbums { chatId -> FileQueryBuilder.buildFavoritesAlbum(chatId, sortField) }
             .map { albums -> albums.firstOrNull()?.copy(favorites = true) }
 
+    override fun observeLovedAlbum(sortField: FileSortField, category: FileCategory): Flow<MediaAlbum?> =
+        observeMediaAlbums { chatId -> FileQueryBuilder.buildFavoritesAlbum(chatId, sortField, listOf(category)) }
+            .map { albums -> albums.firstOrNull()?.copy(favorites = true, favoriteCategory = category) }
+
     private fun observeMediaAlbums(query: (Long?) -> RoomRawQuery): Flow<List<MediaAlbum>> =
         activeChannel.observe().flatMapLatest { chatId ->
             fileDao.observeMediaAlbums(query(chatId)).map { rows -> rows.map { it.toDomain() } }

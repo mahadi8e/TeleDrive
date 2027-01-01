@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.domain.repository
 import androidx.paging.PagingData
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.files.LocalCleanup
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
@@ -26,6 +27,9 @@ interface FileRepository {
     fun observeArchivedAlbums(sortField: FileSortField, direction: SortDirection): Flow<List<MediaAlbum>>
 
     fun observeFavoritesAlbum(sortField: FileSortField): Flow<MediaAlbum?>
+
+    fun observeLovedAlbum(sortField: FileSortField, category: FileCategory): Flow<MediaAlbum?> =
+        kotlinx.coroutines.flow.flowOf(null)
 
     fun galleryDays(spec: FileQuerySpec): Flow<List<GalleryDay>>
 

@@ -1238,5 +1238,13 @@
     <string name="settings_hidden_files_auto_lock_minutes">%1$d minutes</string>
     <string name="settings_turn_off_hidden_files_lock">Turn off Hidden Files Lock</string>
     <string name="files_open_hidden">Hidden Files</string>
+    <string name="gallery_loved_images">Loved Images</string>
+    <string name="gallery_loved_videos">Loved Videos</string>
+    <string name="gallery_loved_audio">Loved Audio</string>
+    <string name="preview_media_edit">Edit</string>
+    <string name="preview_media_save_copy">Save copy</string>
+    <string name="preview_media_preparing">Preparing file…</string>
+    <string name="preview_media_edit_failed">Could not process this file.</string>
+    <string name="preview_media_saved">Edited copy saved.</string>
 </resources>
 

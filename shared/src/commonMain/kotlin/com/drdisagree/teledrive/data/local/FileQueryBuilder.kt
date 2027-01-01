@@ -67,9 +67,12 @@ object FileQueryBuilder {
             )
         )
 
-    fun buildFavoritesAlbum(chatId: Long?, sortField: FileSortField): RoomRawQuery {
+    fun buildFavoritesAlbum(
+        chatId: Long?, sortField: FileSortField,
+        categories: List<FileCategory> = listOf(FileCategory.IMAGE, FileCategory.VIDEO)
+    ): RoomRawQuery {
         val spec = FileQuerySpec(chatId = chatId, favoritesOnly = true, sortField = sortField)
-        val filters = filters(spec.copy(categories = listOf(FileCategory.IMAGE, FileCategory.VIDEO)))
+        val filters = filters(spec.copy(categories = categories))
         val sql = """WITH RECURSIVE ${filters.trees.joinToString(", ")},
             media AS (
                 SELECT id, ${dateColumn(spec)} AS sortValue FROM files WHERE ${filters.where}

@@ -41,6 +41,11 @@ import com.drdisagree.teledrive.resources.preview_unarchived
 import com.drdisagree.teledrive.resources.preview_unhidden
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -300,6 +305,56 @@ class PreviewViewModel(
         notices.post(UiText.Resource(Res.string.message_file_deleted))
         val remaining = files.filterNot { it.id == fileId }
         _uiState.update { it.copy(files = remaining, closed = remaining.isEmpty()) }
+    }
+
+    /** Explicit Share/Edit actions may download; ordinary preview and playback remain streaming. */
+    suspend fun prepareMediaFile(file: DriveFile): DriveFile? {
+        return try {
+            val latest = fileRepository.getFiles(listOf(file.id)).firstOrNull() ?: return null
+            if (latest.isTrashed) return null
+            val local = withContext(Dispatchers.IO) {
+                latest.localPath?.takeIf { File(it).isFile && File(it).canRead() }
+                    ?: contentResolver.cachedPathOf(latest.id)
+            }
+            if (local != null) return latest.copy(localPath = local)
+            fileRepository.reconcileLocalCopies(listOf(file.id))
+            if (transferRepository.enqueueDownload(file.id) is AppResult.Failure) return null
+            withTimeoutOrNull(30 * 60 * 1000L) {
+                // Await an actual readable copy, not merely a transfer-completed event.
+                var missingTransfer = 0
+                var ready: DriveFile? = null
+                while (missingTransfer < 3) {
+                    val row = fileRepository.getFiles(listOf(file.id)).firstOrNull() ?: break
+                    if (row.isTrashed) break
+                    if (withContext(Dispatchers.IO) {
+                            row.localPath?.let { File(it).isFile && File(it).canRead() } == true
+                        }) { ready = row; break }
+                    val transfer = transferRepository.observeActiveForFile(file.id).first()
+                    missingTransfer = if (transfer == null) missingTransfer + 1 else 0
+                    delay(1000)
+                }
+                ready
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun mediaTransfer(fileId: String) = transferRepository.observeActiveForFile(fileId)
+
+    /** The new file has its own row and follows the existing backup/encryption policy. */
+    suspend fun saveEditedCopy(source: DriveFile, path: String, extension: String): Boolean {
+        if (!allowsAudioSession || source.isHidden || source.isTrashed) return false
+        val name = "${source.name.substringBeforeLast('.')}-edited.$extension"
+        return when (val result = fileRepository.importLocalFile(path, source.folderId, name)) {
+            is AppResult.Success -> {
+                if (source.isArchived) fileRepository.setFilesArchived(listOf(result.value.id), true)
+                true
+            }
+            is AppResult.Failure -> false
+        }
     }
 
     fun download(file: DriveFile) {

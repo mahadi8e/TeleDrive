@@ -6,5 +6,6 @@ data class MediaAlbum(
     val itemCount: Int,
     val coverFileId: String?,
     val latestAt: Long,
-    val favorites: Boolean = false
+    val favorites: Boolean = false,
+    val favoriteCategory: FileCategory? = null
 )
