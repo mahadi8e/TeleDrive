@@ -1,0 +1,58 @@
+name: TeleDrive side-by-side demo APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [demo/side-by-side-install]
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+      - name: Build FFmpeg audio decoder
+        uses: ./.github/actions/build-ffmpeg-decoder
+      - name: Build signed universal side-by-side demo
+        run: |
+          ./gradlew --no-daemon --no-configuration-cache --stacktrace \
+            -Dorg.gradle.java.installations.paths="$JAVA_HOME_25_X64,$JAVA_HOME_21_X64" \
+            :android:assembleDemo -PwithFfmpegDecoder -PsplitAbis=false
+      - name: Verify identity, name, signature and universal libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(awk -F'"' '/^appVersion = /{print $2}' gradle/libs.versions.toml)
+          code=$(awk -F'"' '/^appVersionCode = /{print $2}' gradle/libs.versions.toml)
+          apk=( android/build/outputs/apk/demo/*.apk )
+          test "${#apk[@]}" -eq 1 && test -s "$apk"
+          sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$sdk" verify --verbose --print-certs "$apk"
+          "$(dirname "$sdk")/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging"
+          grep -F "package: name='com.mahadi8e.teledrive.demo' versionCode='$code' versionName='$version'" "$RUNNER_TEMP/badging"
+          grep -Fx "application-label:'TeleDrive'" "$RUNNER_TEMP/badging"
+          grep '^application-icon-' "$RUNNER_TEMP/badging"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-files"
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -Fx "lib/$abi/libtdjni.so" "$RUNNER_TEMP/apk-files"
+            grep -Fx "lib/$abi/libffmpegJNI.so" "$RUNNER_TEMP/apk-files"
+          done
+          mkdir -p "$RUNNER_TEMP/demo"
+          cp "$apk" "$RUNNER_TEMP/demo/TeleDrive-side-by-side-demo.apk"
+          cd "$RUNNER_TEMP/demo"
+          sha256sum TeleDrive-side-by-side-demo.apk | tee TeleDrive-side-by-side-demo.apk.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TeleDrive-side-by-side-demo
+          path: ${{ runner.temp }}/demo/
+          compression-level: 0
+          if-no-files-found: error

@@ -67,6 +67,13 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
+        // Side-by-side demo: same resources, isolated Android identity, disposable test signer.
+        create("demo") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".demo"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         create("review") {
             initWith(getByName("release"))
             applicationIdSuffix = ".review"
